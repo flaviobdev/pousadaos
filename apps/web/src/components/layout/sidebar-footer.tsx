@@ -1,0 +1,35 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
+import { toast } from "sonner";
+
+export function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
+  const router = useRouter();
+
+  function handleSignOut() {
+    onNavigate?.();
+    toast.info("Você saiu da sua conta.");
+    router.push("/login");
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="rounded-2xl bg-sidebar-accent/50 px-4 py-4">
+        <p className="font-heading text-[0.95rem] leading-tight text-sidebar-foreground">
+          Pousada Vento do Mar
+        </p>
+        <p className="mt-0.5 text-xs text-sidebar-foreground/55">Paripueira · AL</p>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleSignOut}
+        className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[0.925rem] font-medium text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
+      >
+        <LogOut className="size-[1.15rem] shrink-0" />
+        Sair da conta
+      </button>
+    </div>
+  );
+}

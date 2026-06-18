@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+build
+dist
+.turbo
+.git
+.gitignore
+.env*
+npm-debug.log*
+*.md
+.claude

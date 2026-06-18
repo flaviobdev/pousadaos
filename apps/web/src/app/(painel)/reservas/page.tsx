@@ -3,8 +3,11 @@ import { CirclePlus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ReservationCalendar } from "@/components/reservas/reservation-calendar";
 import { Button } from "@/components/ui/button";
+import { getQuartos, getReservas } from "@/lib/api";
 
-export default function ReservasPage() {
+export default async function ReservasPage() {
+  const [quartos, reservas] = await Promise.all([getQuartos(), getReservas()]);
+
   return (
     <div>
       <PageHeader
@@ -17,7 +20,7 @@ export default function ReservasPage() {
           </Button>
         }
       />
-      <ReservationCalendar />
+      <ReservationCalendar quartos={quartos} reservas={reservas} />
     </div>
   );
 }

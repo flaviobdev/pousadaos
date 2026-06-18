@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/page-header";
@@ -15,8 +15,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { quartos, hojeISO, addDias, dataDeHoje, paraISO, diasEntre, formatarMoeda } from "@/lib/mock-data";
-import type { CanalReserva, StatusPagamento } from "@/lib/types";
+import { hojeISO, addDias, dataDeHoje, paraISO, diasEntre, formatarMoeda } from "@/lib/mock-data";
+import type { CanalReserva, Quarto, StatusPagamento } from "@/lib/types";
+import { ApiError, createReserva, getQuartos } from "@/lib/api";
+import { getSessionUsuario } from "@/lib/auth";
 
 const canais: { value: CanalReserva; label: string }[] = [
   { value: "direto", label: "Direto / balcão" },
@@ -34,6 +36,10 @@ const statusPagamentos: { value: StatusPagamento; label: string }[] = [
 export default function NovaReservaPage() {
   const router = useRouter();
 
+  const [quartos, setQuartos] = useState<Quarto[]>([]);
+  const [carregandoQuartos, setCarregandoQuartos] = useState(true);
+  const [enviando, setEnviando] = useState(false);
+
   const [hospede, setHospede] = useState("");
   const [telefone, setTelefone] = useState("");
   const [numHospedes, setNumHospedes] = useState("2");
@@ -47,6 +53,13 @@ export default function NovaReservaPage() {
   const [observacoes, setObservacoes] = useState("");
   const [erro, setErro] = useState("");
 
+  useEffect(() => {
+    getQuartos()
+      .then(setQuartos)
+      .catch(() => toast.error("Não foi possível carregar os quartos."))
+      .finally(() => setCarregandoQuartos(false));
+  }, []);
+
   const quartoSelecionado = quartos.find((q) => q.id === quartoId);
   const noites = useMemo(() => {
     if (!checkIn || !checkOut) return 0;
@@ -56,7 +69,7 @@ export default function NovaReservaPage() {
   const valorSugerido = quartoSelecionado ? quartoSelecionado.diaria * noites : 0;
   const valorExibido = valorEditadoManualmente ? valorTotal : String(valorSugerido || "");
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErro("");
 
@@ -73,10 +86,38 @@ export default function NovaReservaPage() {
       return;
     }
 
-    toast.success("Reserva criada com sucesso!", {
-      description: `${hospede} · ${quartoSelecionado?.nome} · ${noites} ${noites === 1 ? "noite" : "noites"}`,
-    });
-    router.push("/reservas");
+    const usuario = getSessionUsuario();
+    if (!usuario) {
+      setErro("Sua sessão expirou. Faça login novamente.");
+      return;
+    }
+
+    setEnviando(true);
+    try {
+      await createReserva({
+        quartoId,
+        hospedeNome: hospede.trim(),
+        hospedeTelefone: telefone.trim(),
+        pousadaId: usuario.pousadaId,
+        numHospedes: Number(numHospedes) || 1,
+        checkIn,
+        checkOut,
+        valorTotal: Number(valorExibido) || 0,
+        statusPagamento,
+        status: "confirmada",
+        canal,
+        observacoes: observacoes.trim() || undefined,
+      });
+
+      toast.success("Reserva criada com sucesso!", {
+        description: `${hospede} · ${quartoSelecionado?.nome} · ${noites} ${noites === 1 ? "noite" : "noites"}`,
+      });
+      router.push("/reservas");
+    } catch (error) {
+      setErro(error instanceof ApiError ? error.message : "Não foi possível criar a reserva.");
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -121,9 +162,9 @@ export default function NovaReservaPage() {
 
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <Label htmlFor="quarto">Quarto</Label>
-            <Select value={quartoId} onValueChange={(v) => setQuartoId(v ?? "")}>
+            <Select value={quartoId} onValueChange={(v) => setQuartoId(v ?? "")} disabled={carregandoQuartos}>
               <SelectTrigger id="quarto" className="w-full">
-                <SelectValue placeholder="Escolha um quarto">
+                <SelectValue placeholder={carregandoQuartos ? "Carregando quartos..." : "Escolha um quarto"}>
                   {(value: string | null) => {
                     const q = quartos.find((item) => item.id === value);
                     return q ? `${q.nome} — ${q.categoria} · ${formatarMoeda(q.diaria)}/noite` : "Escolha um quarto";
@@ -238,7 +279,9 @@ export default function NovaReservaPage() {
           <Button type="button" variant="outline" onClick={() => router.push("/reservas")}>
             Cancelar
           </Button>
-          <Button type="submit">Confirmar reserva</Button>
+          <Button type="submit" disabled={enviando}>
+            {enviando ? "Salvando..." : "Confirmar reserva"}
+          </Button>
         </div>
       </form>
     </div>

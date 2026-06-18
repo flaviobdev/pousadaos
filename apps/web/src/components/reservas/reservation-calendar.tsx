@@ -4,15 +4,8 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-  addDias,
-  dataDeHoje,
-  diasEntre,
-  paraISO,
-  quartos,
-  reservas,
-} from "@/lib/mock-data";
-import type { Reserva, StatusReserva } from "@/lib/types";
+import { addDias, dataDeHoje, diasEntre, paraISO } from "@/lib/mock-data";
+import type { Quarto, Reserva, StatusReserva } from "@/lib/types";
 
 const NUM_DIAS = 14;
 
@@ -30,7 +23,7 @@ const legenda: { status: StatusReserva; label: string }[] = [
   { status: "cancelada", label: "Cancelada" },
 ];
 
-export function ReservationCalendar() {
+export function ReservationCalendar({ quartos, reservas }: { quartos: Quarto[]; reservas: Reserva[] }) {
   const [offset, setOffset] = useState(0);
   const hoje = dataDeHoje();
   const inicioJanela = addDias(hoje, offset);

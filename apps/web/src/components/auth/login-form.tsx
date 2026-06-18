@@ -3,20 +3,19 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Eye, EyeOff, Loader2, Lock, Mail, ShieldAlert, TriangleAlert, WifiOff } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, Mail, TriangleAlert, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
-import { mockSignIn, loginErrorMessages, type LoginErrorCode } from "@/lib/auth";
+import { signIn, loginErrorMessages, type LoginErrorCode } from "@/lib/auth";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const errorIcons: Record<LoginErrorCode, typeof TriangleAlert> = {
   invalid_credentials: TriangleAlert,
-  account_locked: ShieldAlert,
   network_error: WifiOff,
   unknown: TriangleAlert,
 };
@@ -56,7 +55,7 @@ export function LoginForm() {
     if (!validar()) return;
 
     setCarregando(true);
-    const resultado = await mockSignIn(email.trim(), senha);
+    const resultado = await signIn(email.trim(), senha);
     setCarregando(false);
 
     if (resultado.ok) {

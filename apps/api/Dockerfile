@@ -14,8 +14,13 @@ RUN turbo prune api --docker
 FROM base AS installer
 WORKDIR /app
 COPY --from=builder /app/out/json/ .
-RUN npm install
+# --ignore-scripts: schema.prisma isn't copied in yet at this point (only
+# package.json manifests are, via turbo prune), so apps/api's "postinstall"
+# (prisma generate) would fail here. Run it explicitly below once the full
+# source is in place instead.
+RUN npm install --ignore-scripts
 COPY --from=builder /app/out/full/ .
+RUN npx prisma generate --schema apps/api/prisma/schema.prisma
 RUN npx turbo build --filter=api...
 
 FROM base AS runner

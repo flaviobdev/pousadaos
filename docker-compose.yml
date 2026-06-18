@@ -1,0 +1,23 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: pousadaos-api
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: "4000"
+      DATABASE_URL: "mysql://pousadaos:pousadaos@host.docker.internal:3307/pousadaos?allowPublicKeyRetrieval=true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: pousadaos-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"

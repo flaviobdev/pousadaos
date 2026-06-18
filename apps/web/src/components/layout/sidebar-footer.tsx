@@ -3,12 +3,14 @@
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
+import { clearSession } from "@/lib/auth";
 
 export function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter();
 
   function handleSignOut() {
     onNavigate?.();
+    clearSession();
     toast.info("Você saiu da sua conta.");
     router.push("/login");
   }

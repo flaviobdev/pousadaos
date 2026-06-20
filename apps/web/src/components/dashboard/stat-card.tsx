@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function StatCard({
@@ -6,13 +7,16 @@ export function StatCard({
   label,
   value,
   hint,
+  trend,
   tone = "default",
 }: {
   icon: LucideIcon;
   label: string;
   value: string;
   hint?: string;
-  tone?: "default" | "primary" | "warm";
+  /** Variação percentual vs. período anterior. Renderiza uma seta + texto, sem badge. */
+  trend?: number;
+  tone?: "default" | "primary" | "warm" | "success" | "pending";
 }) {
   return (
     <div className="rounded-2xl border border-border/70 bg-card px-5 py-5 shadow-[0_1px_2px_oklch(0.255_0.029_50/0.04)]">
@@ -22,6 +26,8 @@ export function StatCard({
             "flex size-8 shrink-0 items-center justify-center rounded-lg",
             tone === "primary" && "bg-accent text-accent-foreground",
             tone === "warm" && "bg-secondary text-secondary-foreground",
+            tone === "success" && "bg-status-livre text-status-livre-foreground",
+            tone === "pending" && "bg-status-ocupado text-status-ocupado-foreground",
             tone === "default" && "bg-muted text-muted-foreground",
           )}
         >
@@ -32,6 +38,17 @@ export function StatCard({
       <p className="mt-3 font-heading text-3xl font-medium tracking-tight text-foreground">
         {value}
       </p>
+      {trend !== undefined && (
+        <p
+          className={cn(
+            "mt-1 flex items-center gap-1 text-sm font-medium",
+            trend >= 0 ? "text-status-livre-foreground" : "text-destructive",
+          )}
+        >
+          {trend >= 0 ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+          {Math.abs(trend).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% vs. mês passado
+        </p>
+      )}
       {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
     </div>
   );

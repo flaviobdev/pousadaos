@@ -10,8 +10,12 @@ services:
     environment:
       PORT: "4000"
       DATABASE_URL: "mysql://pousadaos:pousadaos@host.docker.internal:3307/pousadaos?allowPublicKeyRetrieval=true"
+      EVOLUTION_API_URL: "http://evolution-api:8080"
+      EVOLUTION_API_KEY: "pousadaosdevelopment"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    depends_on:
+      - evolution-api
 
   web:
     build:
@@ -21,3 +25,31 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
+
+  evolution-api:
+    container_name: evolution_api
+    image: evoapicloud/evolution-api:v2.3.7
+    restart: always
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    depends_on:
+      - redis
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - evolution_instances:/evolution/instances
+
+  redis:
+    image: redis:7
+    container_name: evolution_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - evolution_redis:/data
+
+volumes:
+  evolution_instances:
+  evolution_redis:

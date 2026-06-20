@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { PrismaService } from "../prisma/prisma.service";
 import { JwtPayload } from "./jwt-payload.interface";
 import { LoginException } from "./exceptions/login.exception";
+import { PousadaStatus } from "../generated/prisma/client";
 
 @Injectable()
 export class AuthService {
@@ -13,7 +14,7 @@ export class AuthService {
   ) {}
 
   async validateUser(email: string, senha: string) {
-    const usuario = await this.prisma.usuario.findUnique({ where: { email } });
+    const usuario = await this.prisma.usuario.findFirst({ where: { email } });
     if (!usuario || !usuario.ativo) {
       throw new LoginException("Credenciais inválidas", HttpStatus.UNAUTHORIZED);
     }
@@ -21,6 +22,17 @@ export class AuthService {
     const senhaValida = await bcrypt.compare(senha, usuario.senhaHash);
     if (!senhaValida) {
       throw new LoginException("Credenciais inválidas", HttpStatus.UNAUTHORIZED);
+    }
+
+    const checkPaymentStatus = await this.prisma.pousada.findUnique({
+      where: { id: usuario.pousadaId, status: PousadaStatus.ATIVA },
+    });
+
+    if (!checkPaymentStatus) {
+      throw new LoginException(
+        "A pousada não está ativa. Por favor, entre em contato com o suporte.",
+        HttpStatus.FORBIDDEN,
+      );
     }
 
     const { senhaHash, ...usuarioSemSenha } = usuario;

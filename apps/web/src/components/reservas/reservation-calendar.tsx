@@ -5,7 +5,9 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { addDias, dataDeHoje, diasEntre, paraISO } from "@/lib/mock-data";
-import type { Quarto, Reserva, StatusReserva } from "@/lib/types";
+import { origemInfo } from "@/components/bloqueios/origem-info";
+import { BloqueioDetalhesDialog } from "@/components/bloqueios/bloqueio-detalhes-dialog";
+import type { BloqueioExterno, Quarto, Reserva, StatusReserva } from "@/lib/types";
 
 const NUM_DIAS = 14;
 
@@ -16,6 +18,8 @@ const estiloStatus: Record<StatusReserva, string> = {
   cancelada: "bg-destructive/10 text-destructive line-through",
 };
 
+const estiloBloqueio = "border border-dashed border-status-ocupado-foreground/60 bg-status-ocupado/45 text-status-ocupado-foreground";
+
 const legenda: { status: StatusReserva; label: string }[] = [
   { status: "em-andamento", label: "Hospedado agora" },
   { status: "confirmada", label: "Confirmada" },
@@ -23,8 +27,19 @@ const legenda: { status: StatusReserva; label: string }[] = [
   { status: "cancelada", label: "Cancelada" },
 ];
 
-export function ReservationCalendar({ quartos, reservas }: { quartos: Quarto[]; reservas: Reserva[] }) {
+export function ReservationCalendar({
+  quartos,
+  reservas,
+  bloqueios,
+  onBloqueioRemovido,
+}: {
+  quartos: Quarto[];
+  reservas: Reserva[];
+  bloqueios: BloqueioExterno[];
+  onBloqueioRemovido: (id: string) => void;
+}) {
   const [offset, setOffset] = useState(0);
+  const [bloqueioSelecionado, setBloqueioSelecionado] = useState<BloqueioExterno | undefined>(undefined);
   const hoje = dataDeHoje();
   const inicioJanela = addDias(hoje, offset);
   const inicioJanelaISO = paraISO(inicioJanela);
@@ -35,11 +50,20 @@ export function ReservationCalendar({ quartos, reservas }: { quartos: Quarto[]; 
     NUM_DIAS - 1
   ].toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}`;
 
+  const fimJanelaISO = paraISO(dias[NUM_DIAS - 1]);
+
   const reservasNaJanela = (quartoId: string) =>
     reservas.filter((res) => {
       if (res.quartoId !== quartoId) return false;
-      const fimJanela = paraISO(dias[NUM_DIAS - 1]);
-      return res.checkOut > inicioJanelaISO && res.checkIn <= fimJanela;
+      return res.checkOut > inicioJanelaISO && res.checkIn <= fimJanelaISO;
+    });
+
+  const bloqueiosNaJanela = (quartoId: string) =>
+    bloqueios.filter((b) => {
+      if (b.quartoId !== quartoId) return false;
+      const checkIn = b.dataInicio.slice(0, 10);
+      const checkOut = b.dataFim.slice(0, 10);
+      return checkOut > inicioJanelaISO && checkIn <= fimJanelaISO;
     });
 
   return (
@@ -68,6 +92,10 @@ export function ReservationCalendar({ quartos, reservas }: { quartos: Quarto[]; 
               {item.label}
             </span>
           ))}
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="size-2.5 rounded-full border border-dashed border-status-ocupado-foreground/60 bg-status-ocupado/45" />
+            Bloqueio externo (Booking/Airbnb)
+          </span>
         </div>
       </div>
 
@@ -99,6 +127,7 @@ export function ReservationCalendar({ quartos, reservas }: { quartos: Quarto[]; 
 
           {quartos.map((quarto, rowIndex) => {
             const rowReservas = reservasNaJanela(quarto.id);
+            const rowBloqueios = bloqueiosNaJanela(quarto.id);
             return (
               <FragmentRow
                 key={quarto.id}
@@ -106,13 +135,21 @@ export function ReservationCalendar({ quartos, reservas }: { quartos: Quarto[]; 
                 rowIndex={rowIndex}
                 numDias={NUM_DIAS}
                 reservasDoQuarto={rowReservas}
+                bloqueiosDoQuarto={rowBloqueios}
                 inicioJanelaISO={inicioJanelaISO}
-                fimJanelaISO={paraISO(dias[NUM_DIAS - 1])}
+                fimJanelaISO={fimJanelaISO}
+                onClickBloqueio={setBloqueioSelecionado}
               />
             );
           })}
         </div>
       </div>
+
+      <BloqueioDetalhesDialog
+        bloqueio={bloqueioSelecionado}
+        onOpenChange={(open) => !open && setBloqueioSelecionado(undefined)}
+        onRemovido={onBloqueioRemovido}
+      />
     </div>
   );
 }
@@ -122,15 +159,19 @@ function FragmentRow({
   rowIndex,
   numDias,
   reservasDoQuarto,
+  bloqueiosDoQuarto,
   inicioJanelaISO,
   fimJanelaISO,
+  onClickBloqueio,
 }: {
   quartoNome: string;
   rowIndex: number;
   numDias: number;
   reservasDoQuarto: Reserva[];
+  bloqueiosDoQuarto: BloqueioExterno[];
   inicioJanelaISO: string;
   fimJanelaISO: string;
+  onClickBloqueio: (bloqueio: BloqueioExterno) => void;
 }) {
   const linha = rowIndex + 2;
 
@@ -172,6 +213,35 @@ function FragmentRow({
           >
             {res.hospede}
           </div>
+        );
+      })}
+      {bloqueiosDoQuarto.map((bloqueio) => {
+        const checkIn = bloqueio.dataInicio.slice(0, 10);
+        const checkOut = bloqueio.dataFim.slice(0, 10);
+        const inicioOffset = Math.max(0, diasEntre(inicioJanelaISO, checkIn));
+        const fimOffset = Math.min(numDias, diasEntre(inicioJanelaISO, checkOut));
+        const colInicio = inicioOffset + 2;
+        const colFim = fimOffset + 2;
+        if (colFim <= colInicio) return null;
+        const cortadoInicio = checkIn < inicioJanelaISO;
+        const cortadoFim = checkOut > fimJanelaISO;
+
+        return (
+          <button
+            key={bloqueio.id}
+            type="button"
+            title={`${origemInfo[bloqueio.origem].label} · ${checkIn} a ${checkOut}`}
+            onClick={() => onClickBloqueio(bloqueio)}
+            className={cn(
+              "z-10 mx-1.5 mb-1.5 flex h-3.5 items-center self-end truncate rounded px-2 text-[0.65rem] font-medium",
+              estiloBloqueio,
+              cortadoInicio && "rounded-l-none",
+              cortadoFim && "rounded-r-none",
+            )}
+            style={{ gridRow: linha, gridColumn: `${colInicio} / ${colFim}` }}
+          >
+            {origemInfo[bloqueio.origem].label}
+          </button>
         );
       })}
     </>

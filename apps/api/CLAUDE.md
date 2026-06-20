@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-This is the NestJS backend of the PousadaOS monorepo (see the root `CLAUDE.md` for monorepo-wide commands, ports, and Docker). It has a real Prisma/MySQL schema (see below) but the only HTTP surface so far is a `health` endpoint and a `reservas` module whose service is still an in-memory stub — neither is wired to Prisma yet, and none of it is wired to `apps/web`.
+This is the NestJS backend of the PousadaOS monorepo (see the root `CLAUDE.md` for monorepo-wide commands, ports, and Docker). It has a real Prisma/MySQL schema (see below) and feature modules for `auth`, `pousadas`, `usuarios`, `quartos`, and `reservas`, all backed by Prisma — not wired to `apps/web` yet.
 
 ## Commands
 
@@ -21,8 +21,22 @@ Default port is **4000** (`process.env.PORT ?? 4000` in `src/main.ts`) — delib
 
 ## Architecture
 
-- Standard Nest module layout: `src/app/app.module.ts` is the root, feature modules live in their own directory (e.g. `src/reservas/{*.module,*.controller,*.service}.ts`, `src/prisma/{prisma.module,prisma.service}.ts`). Follow this module-per-feature pattern for new domains (quartos, hospedes, auth, etc.) rather than adding everything to `AppController`/`AppService`.
+- Standard Nest module layout: `src/app/app.module.ts` is the root, feature modules live in their own directory (`src/{auth,pousadas,usuarios,quartos,reservas}/{*.module,*.controller,*.service}.ts`, plus `src/prisma/{prisma.module,prisma.service}.ts`). Follow this module-per-feature pattern for new domains rather than adding everything to `AppController`/`AppService`.
 - Shared domain types come from the workspace package `@saas-turismo/types` (see `packages/types` at the repo root). Import them as `import type { Reserva } from "@saas-turismo/types"` — keep these imports type-only, since the package has no real runtime logic (just an emitted `.d.ts` plus an effectively-empty `.js`).
+- Most feature services don't return Prisma models directly — they map them to the `@saas-turismo/types` shape with a `Record<PrismaEnum, FrontendLiteral>` lookup table (e.g. `STATUS_QUARTO`/`CATEGORIA_QUARTO` in `src/quartos/quartos.service.ts`, `STATUS_RESERVA`/`CANAL_RESERVA`/`STATUS_PAGAMENTO` in `src/reservas/reservas.service.ts`), since Prisma's enums are uppercase Portuguese (`OCUPADO`) and the frontend types use lowercase string literals (`"ocupado"`). Writes go through the mirrored `*_PARA_PRISMA` table in the other direction. When adding a field to one of these models, update both the schema and the relevant lookup tables, or the new value will silently fall through as `undefined`.
+- Two near-identical `HttpException` + `@Catch` filter pairs exist: the generic `AppException`/`HttpExceptionFilter` (`src/common/exceptions/`), used by `pousadas`, `usuarios`, `quartos`, `reservas`; and `LoginException`/`LoginExceptionFilter` (`src/auth/exceptions/`), used only by `AuthController`. They're functionally the same — prefer reusing `AppException`/`HttpExceptionFilter` for any new module rather than adding a third pair.
+
+### Auth & authorization
+
+- JWT auth and role checks are both global guards registered as `APP_GUARD` providers in `src/app/app.module.ts` (`JwtAuthGuard` then `RolesGuard`), so every route is protected by default — opt out per-route/controller rather than opting in.
+- `@Public()` (`src/common/decorators/public.decorator.ts`) bypasses `JwtAuthGuard` for a handler (the only current use is `AppController#health` and `AuthController#login`).
+- `@Roles(UsuarioRole.ADMIN, ...)` (`src/common/decorators/roles.decorator.ts`) is read by `RolesGuard`; with no `@Roles()` at all, any authenticated user passes. It's typically applied at the controller level (e.g. `@Roles(UsuarioRole.ADMIN)` on `PousadasController`/`UsuariosController`) and can be tightened further per-handler (`QuartosController#create` overrides the controller's `ADMIN|RECEPCIONISTA` down to `ADMIN`-only).
+- `@CurrentUser()` (`src/common/decorators/current-user.decorator.ts`) pulls the decoded `JwtPayload` (`sub`, `email`, `pousadaId`, `role` — `src/auth/jwt-payload.interface.ts`) off `request.user`, populated by `JwtStrategy` (`src/auth/strategies/jwt.strategy.ts`), which trusts the token's payload verbatim with no DB re-lookup.
+- Tenant scoping is **inconsistent** across modules: `usuarios` and `pousadas` derive `pousadaId` from `@CurrentUser()` and filter every query by it; `quartos` and `reservas` instead take `pousadaId` as a field on the request DTO and don't scope `findAll`/`findOne`/`update`/`delete` by it at all. Don't assume the latter two are tenant-safe — when extending them, follow the `usuarios`/`pousadas` pattern (derive `pousadaId` from the JWT, not from client input).
+
+### Validation
+
+- `ValidationPipe` is **not global** (no `app.useGlobalPipes()` in `src/main.ts`). It's applied per-controller via `@UsePipes(new ValidationPipe({ whitelist: true, transform: true }))` — currently only on `PousadasController` and `UsuariosController`. The `class-validator` decorators on `QuartosDto`/`CreateReservaDto` are otherwise inert (no pipe runs them) — add the same `@UsePipes(...)` to a controller if you need its DTOs actually validated.
 
 ## Database (Prisma + MySQL)
 
@@ -37,7 +51,7 @@ This project runs **Prisma 7**, which changed enough from earlier Prisma version
 
 ### Models
 
-`Pousada` (tenant) 1—N `Usuario` (role `ADMIN`/`RECEPCIONISTA`), `Quarto` (tipo `STANDARD`/`LUXO`/`SUITE_MASTER`, status `LIVRE`/`OCUPADO`/`LIMPEZA`/`MANUTENCAO`, `amenidades` as `Json`), `Hospede` (optional unique `cpf`), and `Reserva` (status `CONFIRMADA`/`HOSPEDADO`/`FINALIZADA`/`CANCELADA`, canal, pagamento — FKs to `Quarto`, `Hospede`, and `Pousada`). Every tenant-scoped model carries `pousadaId` plus an index on it, since every real query will filter by tenant. Full definitions in `prisma/schema.prisma`.
+`Pousada` (tenant) 1—N `Usuario` (role `ADMIN`/`RECEPCIONISTA`), `Quarto` (tipo `STANDARD`/`LUXO`/`SUITE_MASTER`, status `LIVRE`/`OCUPADO`/`LIMPEZA`/`MANUTENCAO`, `amenidades` as `Json`), `Hospede` (optional unique `cpf`), and `Reserva` (status `CONFIRMADA`/`HOSPEDADO`/`FINALIZADA`/`CANCELADA`, canal, pagamento — FKs to `Quarto`, `Hospede`, and `Pousada`). Every tenant-scoped model carries `pousadaId` plus an index on it — but not every query filters by it yet, see "Auth & authorization" above. Full definitions in `prisma/schema.prisma`.
 
 ### Commands
 

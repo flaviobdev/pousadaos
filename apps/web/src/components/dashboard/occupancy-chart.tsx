@@ -7,7 +7,6 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { ocupacaoUltimosDias } from "@/lib/mock-data";
 
 const chartConfig: ChartConfig = {
   taxa: {
@@ -16,7 +15,7 @@ const chartConfig: ChartConfig = {
   },
 };
 
-export function OccupancyChart() {
+export function OccupancyChart({ dados }: { dados: { dia: string; taxa: number }[] }) {
   return (
     <div className="rounded-2xl border border-border/70 bg-card px-5 py-5">
       <div className="flex items-center justify-between">
@@ -26,7 +25,7 @@ export function OccupancyChart() {
         <span className="text-sm text-muted-foreground">% de quartos ocupados</span>
       </div>
       <ChartContainer config={chartConfig} className="mt-4 h-[220px] w-full">
-        <BarChart data={ocupacaoUltimosDias} margin={{ left: -16, right: 8 }}>
+        <BarChart data={dados} margin={{ left: -16, right: 8 }}>
           <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--border)" />
           <XAxis
             dataKey="dia"

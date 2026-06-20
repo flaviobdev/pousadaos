@@ -1,27 +1,15 @@
-import { apiFetch, ApiError } from "./api";
+import { useSyncExternalStore } from "react";
+import { apiFetch, ApiError, TOKEN_COOKIE } from "./api";
 
-export type LoginErrorCode = "invalid_credentials" | "network_error" | "unknown";
+export type LoginErrorKind = "invalid_credentials" | "network_error" | "api_error";
 
 export interface LoginError {
-  code: LoginErrorCode;
+  kind: LoginErrorKind;
+  title: string;
+  description: string;
 }
 
 export type LoginResult = { ok: true } | { ok: false; error: LoginError };
-
-export const loginErrorMessages: Record<LoginErrorCode, { title: string; description: string }> = {
-  invalid_credentials: {
-    title: "E-mail ou senha incorretos",
-    description: "Verifique os dados digitados e tente novamente.",
-  },
-  network_error: {
-    title: "Sem conexão com o servidor",
-    description: "Verifique sua internet e tente novamente.",
-  },
-  unknown: {
-    title: "Não foi possível entrar",
-    description: "Algo deu errado da nossa parte. Tente novamente em instantes.",
-  },
-};
 
 export interface SessionUsuario {
   id: string;
@@ -36,7 +24,6 @@ interface LoginResponse {
   usuario: SessionUsuario;
 }
 
-const TOKEN_COOKIE = "pousadaos_token";
 const USUARIO_STORAGE_KEY = "pousadaos_usuario";
 const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
 
@@ -61,6 +48,40 @@ export function getSessionUsuario(): SessionUsuario | null {
   }
 }
 
+let sessaoSnapshotRaw: string | null = null;
+let sessaoSnapshotValor: SessionUsuario | null = null;
+
+/** Snapshot estável (mesma referência enquanto o localStorage não mudar) para uso com useSyncExternalStore. */
+export function getSessionUsuarioSnapshot(): SessionUsuario | null {
+  if (typeof window === "undefined") return null;
+  const raw = localStorage.getItem(USUARIO_STORAGE_KEY);
+  if (raw === sessaoSnapshotRaw) return sessaoSnapshotValor;
+  sessaoSnapshotRaw = raw;
+  sessaoSnapshotValor = raw ? safeParseUsuario(raw) : null;
+  return sessaoSnapshotValor;
+}
+
+function safeParseUsuario(raw: string): SessionUsuario | null {
+  try {
+    return JSON.parse(raw) as SessionUsuario;
+  } catch {
+    return null;
+  }
+}
+
+function semInscricaoSessao() {
+  return () => {};
+}
+
+function snapshotServidorSessao() {
+  return null;
+}
+
+/** Lê a sessão do usuário logado, segura para SSR (sem mismatch de hidratação). */
+export function useSessionUsuario(): SessionUsuario | null {
+  return useSyncExternalStore(semInscricaoSessao, getSessionUsuarioSnapshot, snapshotServidorSessao);
+}
+
 export async function signIn(email: string, senha: string): Promise<LoginResult> {
   try {
     const data = await apiFetch<LoginResponse>("/api/auth/login", {
@@ -72,8 +93,32 @@ export async function signIn(email: string, senha: string): Promise<LoginResult>
     return { ok: true };
   } catch (error) {
     if (error instanceof ApiError) {
-      return { ok: false, error: { code: error.status === 401 ? "invalid_credentials" : "unknown" } };
+      if (error.status === 401) {
+        return {
+          ok: false,
+          error: {
+            kind: "invalid_credentials",
+            title: "E-mail ou senha incorretos",
+            description: "Verifique os dados digitados e tente novamente.",
+          },
+        };
+      }
+      return {
+        ok: false,
+        error: {
+          kind: "api_error",
+          title: "Não foi possível entrar",
+          description: error.message || "Algo deu errado da nossa parte. Tente novamente em instantes.",
+        },
+      };
     }
-    return { ok: false, error: { code: "network_error" } };
+    return {
+      ok: false,
+      error: {
+        kind: "network_error",
+        title: "Sem conexão com o servidor",
+        description: "Verifique sua internet e tente novamente.",
+      },
+    };
   }
 }

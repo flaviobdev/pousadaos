@@ -17,6 +17,15 @@ coverage
 .next/
 out/
 
+# next-pwa (gerado a cada build via `next build --webpack`, hash muda a cada build)
+apps/web/public/sw.js
+apps/web/public/workbox-*.js
+apps/web/public/worker-*.js
+apps/web/public/swe-worker-*.js
+apps/web/public/sw.js.map
+apps/web/public/workbox-*.js.map
+apps/web/public/swe-worker-*.js.map
+
 # nest
 dist/
 

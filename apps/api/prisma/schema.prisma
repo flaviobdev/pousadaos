@@ -50,23 +50,65 @@ enum StatusPagamento {
   CANCELADO
 }
 
+enum PlanoSaas {
+  UNICO
+}
+
+enum PagamentoStatus {
+  PENDENTE
+  APROVADO
+  REJEITADO
+  CANCELADO
+}
+
+enum MetodoPagamento {
+  CARTAO_CREDITO
+  PIX
+  BOLETO
+}
+
+enum PousadaStatus {
+  ATIVA
+  INATIVA
+  SUSPENSA
+}
+
+enum OrigemBloqueio {
+  BOOKING
+  AIRBNB
+  OUTRO_CANAL
+  MANUTENCAO
+  USO_PROPRIO
+}
+
 model Pousada {
-  id        String   @id @default(uuid())
-  nome      String
-  slug      String   @unique
-  email     String
-  telefone  String
-  cidade    String
-  estado    String
-  cep       String
-  endereco  String
+  id       String @id @default(uuid())
+  nome     String
+  slug     String @unique
+  email    String
+  telefone String
+  cidade   String
+  estado   String
+  cep      String
+  endereco String
+
+  whatsappNumero String?
+  whatsappAtivo  Boolean       @default(false)
+  plano          PlanoSaas     @default(UNICO)
+  status         PousadaStatus @default(ATIVA)
+
+  chavePix          String?
+  nomeFavorecidoPix String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  usuarios Usuario[]
-  quartos  Quarto[]
-  hospedes Hospede[]
-  reservas Reserva[]
+  usuarios          Usuario[]
+  quartos           Quarto[]
+  hospedes          Hospede[]
+  reservas          Reserva[]
+  pagamentos        Pagamentos[]
+  bloqueiosExternos BloqueioExterno[]
 
   @@map("pousadas")
 }
@@ -74,7 +116,7 @@ model Pousada {
 model Usuario {
   id        String      @id @default(uuid())
   nome      String
-  email     String      @unique
+  email     String
   senhaHash String
   role      UsuarioRole @default(RECEPCIONISTA)
   ativo     Boolean     @default(true)
@@ -84,7 +126,7 @@ model Usuario {
   pousadaId String
   pousada   Pousada @relation(fields: [pousadaId], references: [id])
 
-  @@index([pousadaId])
+  @@unique([pousadaId, email])
   @@map("usuarios")
 }
 
@@ -104,7 +146,8 @@ model Quarto {
   pousadaId String
   pousada   Pousada @relation(fields: [pousadaId], references: [id])
 
-  reservas Reserva[]
+  reservas          Reserva[]
+  bloqueiosExternos BloqueioExterno[]
 
   @@index([pousadaId])
   @@map("quartos")
@@ -138,7 +181,21 @@ model Reserva {
   canal          CanalReserva
   pagamento      StatusPagamento @default(PENDENTE)
   valorTotal     Decimal         @db.Decimal(10, 2)
+  valorPago      Decimal?        @db.Decimal(10, 2)
+  historicoValor Json?
   observacoes    String?
+
+  valorSinal            Decimal?  @db.Decimal(10, 2)
+  sinalPago             Boolean   @default(false)
+  dataPagamentoSinal    DateTime?
+  comprovanteSinalUrl   String?
+  prazoSinal            DateTime?
+  valorRestante         Decimal?  @db.Decimal(10, 2)
+  restantePago          Boolean   @default(false)
+  dataPagamentoRestante DateTime?
+  formaPagamentoSinal    String?
+  formaPagamentoRestante String?
+
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
@@ -155,4 +212,40 @@ model Reserva {
   @@index([quartoId])
   @@index([hospedeId])
   @@map("reservas")
+}
+
+model Pagamentos {
+  id          String          @id @default(uuid())
+  pousadaId   String
+  pousada     Pousada         @relation(fields: [pousadaId], references: [id])
+  valor       Decimal         @db.Decimal(10, 2)
+  data        DateTime
+  status      PagamentoStatus @default(PENDENTE)
+  metodo      MetodoPagamento
+  observacoes String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([pousadaId])
+  @@map("pagamentos")
+}
+
+model BloqueioExterno {
+  id         String         @id @default(uuid())
+  quartoId   String
+  pousadaId  String
+  dataInicio DateTime
+  dataFim    DateTime
+  origem     OrigemBloqueio
+  observacao String?
+  criadoPor  String
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  quarto  Quarto  @relation(fields: [quartoId], references: [id])
+  pousada Pousada @relation(fields: [pousadaId], references: [id])
+
+  @@index([pousadaId])
+  @@index([quartoId])
+  @@map("bloqueios_externos")
 }

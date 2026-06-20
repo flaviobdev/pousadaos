@@ -1,6 +1,5 @@
 import { LogIn, LogOut } from "lucide-react";
-import type { Reserva } from "@/lib/types";
-import { getQuartoPorId } from "@/lib/mock-data";
+import type { Quarto, Reserva } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -13,9 +12,11 @@ const rotuloPagamento: Record<Reserva["statusPagamento"], string> = {
 export function MovimentoList({
   tipo,
   reservas,
+  quartos,
 }: {
   tipo: "entrada" | "saida";
   reservas: Reserva[];
+  quartos: Quarto[];
 }) {
   const Icon = tipo === "entrada" ? LogIn : LogOut;
 
@@ -45,7 +46,7 @@ export function MovimentoList({
       ) : (
         <ul className="mt-4 flex flex-col gap-3">
           {reservas.map((reserva) => {
-            const quarto = getQuartoPorId(reserva.quartoId);
+            const quarto = quartos.find((q) => q.id === reserva.quartoId);
             return (
               <li
                 key={reserva.id}

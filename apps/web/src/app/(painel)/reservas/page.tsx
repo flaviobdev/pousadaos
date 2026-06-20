@@ -1,26 +1,16 @@
-import Link from "next/link";
-import { CirclePlus } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
-import { ReservationCalendar } from "@/components/reservas/reservation-calendar";
-import { Button } from "@/components/ui/button";
-import { getQuartos, getReservas } from "@/lib/api";
+import { cookies } from "next/headers";
+import { ReservasPageClient } from "@/components/reservas/reservas-page-client";
+import { getBloqueiosExternos, getQuartos, getReservas, TOKEN_COOKIE } from "@/lib/api";
 
 export default async function ReservasPage() {
-  const [quartos, reservas] = await Promise.all([getQuartos(), getReservas()]);
+  const token = (await cookies()).get(TOKEN_COOKIE)?.value;
+  const [quartos, reservasResponse, bloqueios] = await Promise.all([
+    getQuartos(token),
+    getReservas(token),
+    getBloqueiosExternos(undefined, token),
+  ]);
 
   return (
-    <div>
-      <PageHeader
-        title="Calendário de reservas"
-        description="Veja quem está hospedado e o que vem por aí, quarto a quarto."
-        action={
-          <Button render={<Link href="/reservas/nova" />} nativeButton={false}>
-            <CirclePlus />
-            Nova reserva
-          </Button>
-        }
-      />
-      <ReservationCalendar quartos={quartos} reservas={reservas} />
-    </div>
+    <ReservasPageClient quartos={quartos} reservas={reservasResponse.data} bloqueiosIniciais={bloqueios} />
   );
 }

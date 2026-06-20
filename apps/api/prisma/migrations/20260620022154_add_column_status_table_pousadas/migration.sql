@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `pousadas` ADD COLUMN `status` ENUM('ATIVA', 'INATIVA', 'SUSPENSA') NOT NULL DEFAULT 'ATIVA';

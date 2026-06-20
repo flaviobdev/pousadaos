@@ -1,6 +1,33 @@
-import type { CanalReserva, Quarto, Reserva, StatusPagamento } from "./types";
+import type {
+  AvisoOverbooking,
+  AvisoReservaExistente,
+  BloqueioExterno,
+  CanalReserva,
+  CategoriaQuarto,
+  ConectarWhatsappResponse,
+  ConflitoReserva,
+  FormaPagamentoSinal,
+  Hospede,
+  OrigemBloqueio,
+  PagamentoPendente,
+  PaginatedResponse,
+  Pousada,
+  Quarto,
+  RelatorioFinanceiro,
+  Reserva,
+  ResumoFinanceiro,
+  RoleUsuario,
+  SinalPendente,
+  StatusInstanciaWhatsapp,
+  StatusPagamento,
+  StatusPagamentoFinanceiro,
+  StatusQuarto,
+  Usuario,
+} from "./types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+export const TOKEN_COOKIE = "pousadaos_token";
 
 export class ApiError extends Error {
   constructor(
@@ -12,31 +39,45 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+function safeJsonParse(text: string): { message?: string } | null {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function getToken(): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(new RegExp(`(?:^|; )${TOKEN_COOKIE}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+export async function apiFetch<T>(path: string, init?: RequestInit, tokenOverride?: string | null): Promise<T> {
+  const token = tokenOverride ?? getToken();
   const res = await fetch(`${API_BASE_URL}${path}`, {
     cache: "no-store",
     ...init,
     headers: {
       "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });
 
   if (!res.ok) {
-    const body = await res.json().catch(() => null);
+    const text = await res.text().catch(() => "");
+    const body = text ? safeJsonParse(text) : null;
     throw new ApiError(body?.message ?? res.statusText, res.status);
   }
 
-  if (res.status === 204) {
-    return undefined as T;
-  }
-
-  return res.json() as Promise<T>;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 type ReservaApi = Omit<Reserva, "checkIn" | "checkOut"> & { checkIn: string; checkOut: string };
 
-function mapReserva(reserva: ReservaApi): Reserva {
+function mapReserva<T extends ReservaApi>(reserva: T): Omit<T, "checkIn" | "checkOut"> & { checkIn: string; checkOut: string } {
   return {
     ...reserva,
     checkIn: reserva.checkIn.slice(0, 10),
@@ -44,19 +85,92 @@ function mapReserva(reserva: ReservaApi): Reserva {
   };
 }
 
-export async function getQuartos(): Promise<Quarto[]> {
-  return apiFetch<Quarto[]>("/api/quartos");
+export async function getQuartos(token?: string | null): Promise<Quarto[]> {
+  return apiFetch<Quarto[]>("/api/quartos", undefined, token);
 }
 
-export async function getReservas(): Promise<Reserva[]> {
-  const reservas = await apiFetch<ReservaApi[]>("/api/reservas");
-  return reservas.map(mapReserva);
+const CATEGORIA_PARA_API: Record<CategoriaQuarto, string> = {
+  Standard: "STANDARD",
+  Luxo: "LUXO",
+  "Suíte Master": "SUITE_MASTER",
+};
+
+const STATUS_PARA_API: Record<StatusQuarto, string> = {
+  livre: "LIVRE",
+  ocupado: "OCUPADO",
+  limpeza: "LIMPEZA",
+  manutencao: "MANUTENCAO",
+};
+
+export interface QuartoInput {
+  nome: string;
+  categoria: CategoriaQuarto;
+  capacidade: number;
+  diaria: number;
+  status: StatusQuarto;
+  comodidades: string[];
+  pousadaId: string;
+}
+
+function paraApiQuarto(input: Partial<QuartoInput>) {
+  const body: Record<string, unknown> = {};
+  if (input.nome !== undefined) body.nome = input.nome;
+  if (input.categoria !== undefined) body.categoria = CATEGORIA_PARA_API[input.categoria];
+  if (input.capacidade !== undefined) body.capacidade = input.capacidade;
+  if (input.diaria !== undefined) body.diaria = input.diaria;
+  if (input.status !== undefined) body.status = STATUS_PARA_API[input.status];
+  if (input.comodidades !== undefined) body.comodidades = input.comodidades;
+  if (input.pousadaId !== undefined) body.pousadaId = input.pousadaId;
+  return body;
+}
+
+export async function createQuarto(input: QuartoInput): Promise<Quarto> {
+  return apiFetch<Quarto>("/api/quartos", {
+    method: "POST",
+    body: JSON.stringify(paraApiQuarto(input)),
+  });
+}
+
+export async function updateQuarto(id: string, input: Partial<QuartoInput>): Promise<Quarto> {
+  return apiFetch<Quarto>(`/api/quartos/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(paraApiQuarto(input)),
+  });
+}
+
+export async function deleteQuarto(id: string): Promise<void> {
+  return apiFetch<void>(`/api/quartos/${id}`, { method: "DELETE" });
+}
+
+export interface PaginacaoParams {
+  limit?: number;
+  offset?: number;
+}
+
+function paraQueryString(params?: PaginacaoParams): string {
+  if (!params) return "";
+  const query = new URLSearchParams();
+  if (params.limit !== undefined) query.set("limit", String(params.limit));
+  if (params.offset !== undefined) query.set("offset", String(params.offset));
+  const qs = query.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export async function getReservas(
+  token?: string | null,
+  params?: PaginacaoParams,
+): Promise<PaginatedResponse<Reserva>> {
+  const resposta = await apiFetch<PaginatedResponse<ReservaApi>>(
+    `/api/reservas${paraQueryString(params)}`,
+    undefined,
+    token,
+  );
+  return { ...resposta, data: resposta.data.map(mapReserva) };
 }
 
 export interface CreateReservaInput {
   quartoId: string;
-  hospedeNome: string;
-  hospedeTelefone: string;
+  hospedeId: string;
   pousadaId: string;
   numHospedes: number;
   checkIn: string;
@@ -68,10 +182,302 @@ export interface CreateReservaInput {
   observacoes?: string;
 }
 
-export async function createReserva(input: CreateReservaInput): Promise<Reserva> {
-  const reserva = await apiFetch<ReservaApi>("/api/reservas", {
+export async function createReserva(input: CreateReservaInput): Promise<Reserva & { aviso?: AvisoOverbooking }> {
+  const reserva = await apiFetch<ReservaApi & { aviso?: AvisoOverbooking }>("/api/reservas", {
     method: "POST",
     body: JSON.stringify(input),
   });
   return mapReserva(reserva);
+}
+
+export async function checarConflitoReserva(
+  quartoId: string,
+  dataInicio: string,
+  dataFim: string,
+): Promise<ConflitoReserva> {
+  const query = new URLSearchParams({ quartoId, dataInicio, dataFim });
+  return apiFetch<ConflitoReserva>(`/api/reservas/checar-conflito?${query.toString()}`);
+}
+
+export interface DefinirSinalInput {
+  valorSinal: number;
+  prazoSinal?: string;
+}
+
+export async function definirSinalReserva(id: string, input: DefinirSinalInput): Promise<Reserva> {
+  const reserva = await apiFetch<ReservaApi>(`/api/reservas/${id}/sinal`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  return mapReserva(reserva);
+}
+
+export interface ConfirmarPagamentoSinalInput {
+  formaPagamento: FormaPagamentoSinal;
+  comprovanteUrl?: string;
+}
+
+export async function confirmarPagamentoSinal(id: string, input: ConfirmarPagamentoSinalInput): Promise<Reserva> {
+  const reserva = await apiFetch<ReservaApi>(`/api/reservas/${id}/sinal/confirmar-pagamento`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  return mapReserva(reserva);
+}
+
+export async function confirmarPagamentoRestante(
+  id: string,
+  input: { formaPagamento: FormaPagamentoSinal },
+): Promise<Reserva> {
+  const reserva = await apiFetch<ReservaApi>(`/api/reservas/${id}/restante/confirmar-pagamento`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  return mapReserva(reserva);
+}
+
+export async function getSinaisPendentes(): Promise<SinalPendente[]> {
+  return apiFetch<SinalPendente[]>("/api/reservas/sinais-pendentes");
+}
+
+export async function cobrarSinalWhatsapp(id: string): Promise<{ enviado: boolean }> {
+  return apiFetch<{ enviado: boolean }>(`/api/reservas/${id}/sinal/cobrar`, { method: "POST" });
+}
+
+export interface BloqueioExternoInput {
+  quartoId: string;
+  dataInicio: string;
+  dataFim: string;
+  origem: OrigemBloqueio;
+  observacao?: string;
+}
+
+export interface BloqueioFiltros {
+  quartoId?: string;
+  dataInicio?: string;
+  dataFim?: string;
+}
+
+function paraBloqueioQueryString(filtros?: BloqueioFiltros): string {
+  if (!filtros) return "";
+  const query = new URLSearchParams();
+  if (filtros.quartoId) query.set("quartoId", filtros.quartoId);
+  if (filtros.dataInicio) query.set("dataInicio", filtros.dataInicio);
+  if (filtros.dataFim) query.set("dataFim", filtros.dataFim);
+  const qs = query.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export async function getBloqueiosExternos(
+  filtros?: BloqueioFiltros,
+  token?: string | null,
+): Promise<BloqueioExterno[]> {
+  return apiFetch<BloqueioExterno[]>(`/api/bloqueios-externos${paraBloqueioQueryString(filtros)}`, undefined, token);
+}
+
+export async function createBloqueioExterno(
+  input: BloqueioExternoInput,
+): Promise<BloqueioExterno & { aviso?: AvisoReservaExistente }> {
+  return apiFetch<BloqueioExterno & { aviso?: AvisoReservaExistente }>("/api/bloqueios-externos", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteBloqueioExterno(id: string): Promise<void> {
+  await apiFetch(`/api/bloqueios-externos/${id}`, { method: "DELETE" });
+}
+
+export async function getUsuarios(): Promise<Usuario[]> {
+  return apiFetch<Usuario[]>("/api/usuarios");
+}
+
+export interface CreateUsuarioInput {
+  nome: string;
+  email: string;
+  role: RoleUsuario;
+}
+
+export interface UsuarioCriado extends Usuario {
+  senhaTemporaria: string;
+}
+
+export async function createUsuario(input: CreateUsuarioInput): Promise<UsuarioCriado> {
+  return apiFetch<UsuarioCriado>("/api/usuarios", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateUsuario(id: string, input: Partial<CreateUsuarioInput>): Promise<Usuario> {
+  return apiFetch<Usuario>(`/api/usuarios/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function desativarUsuario(id: string): Promise<Usuario> {
+  return apiFetch<Usuario>(`/api/usuarios/${id}/desativar`, { method: "PATCH" });
+}
+
+export async function reativarUsuario(id: string): Promise<Usuario> {
+  return apiFetch<Usuario>(`/api/usuarios/${id}/reativar`, { method: "PATCH" });
+}
+
+export async function resetarSenhaUsuario(id: string, novaSenha: string): Promise<Usuario> {
+  return apiFetch<Usuario>(`/api/usuarios/${id}/senha`, {
+    method: "PATCH",
+    body: JSON.stringify({ novaSenha }),
+  });
+}
+
+export async function getPousada(): Promise<Pousada> {
+  return apiFetch<Pousada>("/api/pousadas/me");
+}
+
+export interface UpdatePousadaInput {
+  nome: string;
+  email: string;
+  telefone: string;
+  cidade: string;
+  estado: string;
+  cep: string;
+  endereco: string;
+  chavePix?: string;
+  nomeFavorecidoPix?: string;
+}
+
+export async function updatePousada(input: UpdatePousadaInput): Promise<Pousada> {
+  return apiFetch<Pousada>("/api/pousadas/me", {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export interface UpdateWhatsappInput {
+  whatsappNumero?: string;
+  whatsappAtivo: boolean;
+}
+
+export async function updateWhatsapp(input: UpdateWhatsappInput): Promise<Pousada> {
+  return apiFetch<Pousada>("/api/pousadas/me/whatsapp", {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function getResumoFinanceiro(): Promise<ResumoFinanceiro> {
+  return apiFetch<ResumoFinanceiro>("/api/financeiro/resumo");
+}
+
+export async function getPagamentosPendentes(): Promise<PagamentoPendente[]> {
+  return apiFetch<PagamentoPendente[]>("/api/financeiro/pagamentos-pendentes");
+}
+
+export async function getRelatorioFinanceiro(inicio: string, fim: string): Promise<RelatorioFinanceiro> {
+  return apiFetch<RelatorioFinanceiro>(`/api/financeiro/relatorio?inicio=${inicio}&fim=${fim}`);
+}
+
+export type FormatoRelatorio = "pdf" | "xlsx" | "csv";
+
+export async function exportarRelatorioFinanceiro(
+  formato: FormatoRelatorio,
+  inicio: string,
+  fim: string,
+): Promise<void> {
+  const token = getToken();
+  const query = new URLSearchParams({ inicio, fim, formato });
+  const res = await fetch(`${API_BASE_URL}/api/financeiro/relatorio/exportar?${query.toString()}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    const body = text ? safeJsonParse(text) : null;
+    throw new ApiError(body?.message ?? res.statusText, res.status);
+  }
+
+  const blob = await res.blob();
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const nomeArquivo = disposition.match(/filename="([^"]+)"/)?.[1] ?? `relatorio-financeiro.${formato}`;
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = nomeArquivo;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export interface EditarValorInput {
+  valorTotal: number;
+  motivo?: string;
+}
+
+export async function editarValorReserva(id: string, input: EditarValorInput): Promise<void> {
+  await apiFetch(`/api/financeiro/reservas/${id}/valor`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export interface AtualizarPagamentoInput {
+  pagamento: StatusPagamentoFinanceiro;
+  valorPago?: number;
+}
+
+export async function atualizarPagamentoReserva(id: string, input: AtualizarPagamentoInput): Promise<void> {
+  await apiFetch(`/api/financeiro/reservas/${id}/pagamento`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function getWhatsappStatus(): Promise<StatusInstanciaWhatsapp> {
+  const { status } = await apiFetch<{ status: StatusInstanciaWhatsapp }>("/api/whatsapp/status");
+  return status;
+}
+
+export async function conectarWhatsapp(): Promise<ConectarWhatsappResponse> {
+  return apiFetch<ConectarWhatsappResponse>("/api/whatsapp/connect", { method: "POST" });
+}
+
+export async function desconectarWhatsapp(): Promise<void> {
+  await apiFetch("/api/whatsapp/disconnect", { method: "POST" });
+}
+
+export async function getHospedes(params?: PaginacaoParams): Promise<PaginatedResponse<Hospede>> {
+  return apiFetch<PaginatedResponse<Hospede>>(`/api/hospedes${paraQueryString(params)}`);
+}
+
+export async function getHospede(id: string): Promise<Hospede> {
+  return apiFetch<Hospede>(`/api/hospedes/${id}`);
+}
+
+export interface HospedeInput {
+  nome: string;
+  telefone: string;
+  email?: string;
+  cpf?: string;
+  observacoes?: string;
+}
+
+export async function createHospede(input: HospedeInput): Promise<Hospede> {
+  return apiFetch<Hospede>("/api/hospedes", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateHospede(id: string, input: Partial<HospedeInput>): Promise<Hospede> {
+  return apiFetch<Hospede>(`/api/hospedes/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteHospede(id: string): Promise<void> {
+  await apiFetch(`/api/hospedes/${id}`, { method: "DELETE" });
 }

@@ -1,11 +1,46 @@
-import { Users } from "lucide-react";
-import type { Quarto } from "@/lib/types";
-import { StatusBadge } from "./status-badge";
-import { formatarMoeda, formatarDataCurta, getReservaAtualDoQuarto } from "@/lib/mock-data";
+import { EllipsisVertical, LockKeyhole, Pencil, Trash2, Users } from "lucide-react";
+import type { BloqueioExterno, Quarto, Reserva, StatusQuarto } from "@/lib/types";
+import { StatusBadge, statusInfo } from "./status-badge";
+import { Badge } from "@/components/ui/badge";
+import { formatarMoeda, formatarDataCurta } from "@/lib/mock-data";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { origemInfo } from "@/components/bloqueios/origem-info";
 
-export function QuartoCard({ quarto }: { quarto: Quarto }) {
-  const reservaAtual = getReservaAtualDoQuarto(quarto.id);
+const statusOptions: StatusQuarto[] = ["livre", "ocupado", "limpeza", "manutencao"];
 
+export function QuartoCard({
+  quarto,
+  reservaAtual,
+  bloqueioAtivo,
+  podeGerenciar = false,
+  onEditar,
+  onExcluir,
+  onAlterarStatus,
+  atualizandoStatus = false,
+}: {
+  quarto: Quarto;
+  reservaAtual?: Reserva;
+  bloqueioAtivo?: BloqueioExterno;
+  podeGerenciar?: boolean;
+  onEditar?: (quarto: Quarto) => void;
+  onExcluir?: (quarto: Quarto) => void;
+  onAlterarStatus?: (quarto: Quarto, novoStatus: StatusQuarto) => void;
+  atualizandoStatus?: boolean;
+}) {
   return (
     <div className="flex flex-col rounded-2xl border border-border/70 bg-card px-5 py-5">
       <div className="flex items-start justify-between gap-3">
@@ -15,7 +50,33 @@ export function QuartoCard({ quarto }: { quarto: Quarto }) {
           </p>
           <h3 className="font-heading text-lg font-medium text-foreground">{quarto.nome}</h3>
         </div>
-        <StatusBadge status={quarto.status} />
+        <div className="flex items-center gap-1.5">
+          {bloqueioAtivo && (
+            <Badge variant="outline" className="gap-1 text-muted-foreground">
+              <LockKeyhole className="size-3" />
+              Bloqueado ({origemInfo[bloqueioAtivo.origem].label})
+            </Badge>
+          )}
+          <StatusBadge status={quarto.status} />
+          {podeGerenciar && (
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                <EllipsisVertical />
+                <span className="sr-only">Ações do quarto</span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => onEditar?.(quarto)}>
+                  <Pencil />
+                  Editar
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onClick={() => onExcluir?.(quarto)}>
+                  <Trash2 />
+                  Excluir
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
       </div>
 
       <div className="mt-3 flex items-center gap-3 text-sm text-muted-foreground">
@@ -54,6 +115,30 @@ export function QuartoCard({ quarto }: { quarto: Quarto }) {
           </p>
         )}
       </div>
+
+      {podeGerenciar && (
+        <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-border/70 pt-3.5">
+          <Label htmlFor={`quarto-status-${quarto.id}`} className="text-sm text-foreground">
+            Status do quarto
+          </Label>
+          <Select
+            value={quarto.status}
+            disabled={atualizandoStatus}
+            onValueChange={(valor) => onAlterarStatus?.(quarto, valor as StatusQuarto)}
+          >
+            <SelectTrigger id={`quarto-status-${quarto.id}`} size="sm" className="w-36">
+              <SelectValue>{(valor: StatusQuarto) => statusInfo[valor].label}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {statusOptions.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {statusInfo[status].label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
     </div>
   );
 }

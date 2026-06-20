@@ -1,52 +1,40 @@
-import { IsDate, IsEmail, IsNotEmpty, IsNumber, IsString } from 'class-validator';
+import { IsDateString, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString } from "class-validator";
 
 export class CreateReservaDto {
-    @IsDate()
-    checkIn!: string; // ISO date (yyyy-mm-dd)
+  @IsDateString()
+  checkIn!: string; // ISO date (yyyy-mm-dd)
 
-    @IsDate()
-    checkOut!: string; // ISO date (yyyy-mm-dd)
+  @IsDateString()
+  checkOut!: string; // ISO date (yyyy-mm-dd)
 
-    @IsNotEmpty()
-    @IsString()
-    numHospedes!: number;
+  @IsNumber()
+  numHospedes!: number;
 
-    @IsNotEmpty()
-    @IsString()
-    status!: "confirmada" | "em-andamento" | "finalizada" | "cancelada"
+  @IsIn(["confirmada", "em-andamento", "finalizada", "cancelada"])
+  status!: "confirmada" | "em-andamento" | "finalizada" | "cancelada";
 
+  @IsIn(["direto", "booking", "airbnb", "whatsapp"])
+  canal!: "direto" | "booking" | "airbnb" | "whatsapp";
 
-    @IsNotEmpty()
-    @IsString()
-    canal!: "direto" | "booking" | "airbnb" | "whatsapp";
+  @IsIn(["pago", "parcial", "pendente"])
+  statusPagamento!: "pago" | "parcial" | "pendente";
 
-    @IsNotEmpty()
-    @IsString()
-    statusPagamento!: "pago" | "parcial" | "pendente";
+  @IsNumber()
+  valorTotal!: number;
 
-    @IsNotEmpty()
-    @IsNumber()
-    valorTotal!: number;
+  @IsString()
+  @IsOptional()
+  observacoes?: string;
 
-    @IsString()
-    observacoes?: string;
+  @IsString()
+  @IsNotEmpty()
+  quartoId!: string;
 
-    @IsNotEmpty()
-    @IsString()
-    quartoId!: string;
+  @IsString()
+  @IsNotEmpty()
+  hospedeId!: string;
 
-    @IsNotEmpty()
-    @IsString()
-    hospedeId!: string;
-
-    @IsString()
-    pousadaId!: string;
-
-
-
-
-
-
-
-
+  @IsString()
+  @IsNotEmpty()
+  pousadaId!: string;
 }

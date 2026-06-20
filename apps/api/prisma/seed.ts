@@ -33,7 +33,7 @@ async function main() {
   const senhaHash = await bcrypt.hash("pousada123", 10);
 
   await prisma.usuario.upsert({
-    where: { email: "dona@pousadaventodomar.com.br" },
+    where: { pousadaId_email: { pousadaId: pousada.id, email: "dona@pousadaventodomar.com.br" } },
     update: {},
     create: {
       nome: "Maria Souza",
@@ -44,6 +44,29 @@ async function main() {
       pousadaId: pousada.id,
     },
   });
+
+  // Usuários adicionais de exemplo, usados para testar a área de gestão de usuários.
+  const usuariosDeExemplo: { nome: string; email: string; role: "ADMIN" | "RECEPCIONISTA" }[] = [
+    { nome: "Carlos Editado", email: "carlos.teste@pousadaventodomar.com.br", role: "RECEPCIONISTA" },
+    { nome: "Segundo Admin", email: "segundo.admin@pousadaventodomar.com.br", role: "ADMIN" },
+    { nome: "Funcionario Editado", email: "funcionario.teste@pousadaventodomar.com.br", role: "RECEPCIONISTA" },
+    { nome: "Recepcao Teste", email: "recepcao.teste@pousadaventodomar.com.br", role: "RECEPCIONISTA" },
+  ];
+
+  for (const usuario of usuariosDeExemplo) {
+    await prisma.usuario.upsert({
+      where: { pousadaId_email: { pousadaId: pousada.id, email: usuario.email } },
+      update: {},
+      create: {
+        nome: usuario.nome,
+        email: usuario.email,
+        senhaHash,
+        role: usuario.role,
+        ativo: true,
+        pousadaId: pousada.id,
+      },
+    });
+  }
 
   // Recriação idempotente dos dados de exemplo desta pousada.
   await prisma.reserva.deleteMany({ where: { pousadaId: pousada.id } });

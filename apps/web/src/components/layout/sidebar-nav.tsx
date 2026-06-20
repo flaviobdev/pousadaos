@@ -4,13 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navItems } from "./nav-items";
 import { cn } from "@/lib/utils";
+import { useSessionUsuario } from "@/lib/auth";
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const usuario = useSessionUsuario();
+  const itensVisiveis = navItems.filter((item) => !item.somenteAdmin || usuario?.role === "ADMIN");
 
   return (
     <nav className="flex flex-col gap-1">
-      {navItems.map((item) => {
+      {itensVisiveis.map((item) => {
         const active =
           item.href === "/reservas"
             ? pathname === "/reservas"

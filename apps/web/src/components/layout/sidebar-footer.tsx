@@ -4,8 +4,15 @@ import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { clearSession } from "@/lib/auth";
+import type { Pousada } from "@/lib/types";
 
-export function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
+export function SidebarFooter({
+  pousada,
+  onNavigate,
+}: {
+  pousada: Pousada | null;
+  onNavigate?: () => void;
+}) {
   const router = useRouter();
 
   function handleSignOut() {
@@ -19,9 +26,11 @@ export function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex flex-col gap-2">
       <div className="rounded-2xl bg-sidebar-accent/50 px-4 py-4">
         <p className="font-heading text-[0.95rem] leading-tight text-sidebar-foreground">
-          Pousada Vento do Mar
+          {pousada?.nome ?? "Carregando..."}
         </p>
-        <p className="mt-0.5 text-xs text-sidebar-foreground/55">Paripueira · AL</p>
+        <p className="mt-0.5 text-xs text-sidebar-foreground/55">
+          {pousada ? `${pousada.cidade} · ${pousada.estado}` : ""}
+        </p>
       </div>
 
       <button

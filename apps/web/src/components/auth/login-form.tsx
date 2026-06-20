@@ -10,14 +10,14 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
-import { signIn, loginErrorMessages, type LoginErrorCode } from "@/lib/auth";
+import { signIn, type LoginError, type LoginErrorKind } from "@/lib/auth";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const errorIcons: Record<LoginErrorCode, typeof TriangleAlert> = {
+const errorIcons: Record<LoginErrorKind, typeof TriangleAlert> = {
   invalid_credentials: TriangleAlert,
   network_error: WifiOff,
-  unknown: TriangleAlert,
+  api_error: TriangleAlert,
 };
 
 export function LoginForm() {
@@ -29,7 +29,7 @@ export function LoginForm() {
   const [lembrar, setLembrar] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erroCampo, setErroCampo] = useState<{ email?: string; senha?: string }>({});
-  const [erroLogin, setErroLogin] = useState<LoginErrorCode | null>(null);
+  const [erroLogin, setErroLogin] = useState<LoginError | null>(null);
 
   function validar(): boolean {
     const proximosErros: { email?: string; senha?: string } = {};
@@ -64,19 +64,18 @@ export function LoginForm() {
       return;
     }
 
-    setErroLogin(resultado.error.code);
+    setErroLogin(resultado.error);
   }
 
-  const ErroIcon = erroLogin ? errorIcons[erroLogin] : null;
-  const mensagemErro = erroLogin ? loginErrorMessages[erroLogin] : null;
+  const ErroIcon = erroLogin ? errorIcons[erroLogin.kind] : null;
 
   return (
     <form onSubmit={handleSubmit} className="flex w-full max-w-sm flex-col gap-5" noValidate>
-      {mensagemErro && ErroIcon && (
+      {erroLogin && ErroIcon && (
         <Alert variant="destructive">
           <ErroIcon />
-          <AlertTitle>{mensagemErro.title}</AlertTitle>
-          <AlertDescription>{mensagemErro.description}</AlertDescription>
+          <AlertTitle>{erroLogin.title}</AlertTitle>
+          <AlertDescription>{erroLogin.description}</AlertDescription>
         </Alert>
       )}
 

@@ -1,0 +1,384 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-06-19T00:00:00.000Z",
+  "__export_source": "insomnia.desktop.app:v8.0.0",
+  "resources": [
+    {
+      "_id": "wrk_pousadaos",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "PousadaOS API",
+      "description": "Coleção gerada a partir dos controllers reais de apps/api (NestJS)",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_base_pousadaos",
+      "_type": "environment",
+      "parentId": "wrk_pousadaos",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:4000",
+        "token": ""
+      },
+      "dataPropertyOrder": {
+        "&": ["base_url", "token"]
+      },
+      "color": null,
+      "isPrivate": false,
+      "metaSortKey": 1
+    },
+
+    {
+      "_id": "fld_health",
+      "_type": "request_group",
+      "parentId": "wrk_pousadaos",
+      "name": "Health",
+      "description": "Rota pública de health check (AppController)",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_health_get",
+      "_type": "request",
+      "parentId": "fld_health",
+      "name": "Health Check",
+      "description": "GET /health — público (@Public), AppController",
+      "method": "GET",
+      "url": "{{ base_url }}/health",
+      "headers": [],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 1
+    },
+
+    {
+      "_id": "fld_auth",
+      "_type": "request_group",
+      "parentId": "wrk_pousadaos",
+      "name": "Auth",
+      "description": "AuthController — rotas de autenticação",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_auth_login",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Login",
+      "description": "POST /api/auth/login — público (@Public), AuthController",
+      "method": "POST",
+      "url": "{{ base_url }}/api/auth/login",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"admin@pousada.com\",\n  \"senha\": \"senha123\"\n}"
+      },
+      "parameters": [],
+      "metaSortKey": 1
+    },
+
+    {
+      "_id": "fld_quartos",
+      "_type": "request_group",
+      "parentId": "wrk_pousadaos",
+      "name": "Quartos",
+      "description": "QuartosController — protegido por JwtAuthGuard + RolesGuard (ADMIN, RECEPCIONISTA; criação/edição/remoção exige ADMIN)",
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_quartos_findall",
+      "_type": "request",
+      "parentId": "fld_quartos",
+      "name": "Listar Quartos",
+      "description": "GET /api/quartos — ADMIN, RECEPCIONISTA",
+      "method": "GET",
+      "url": "{{ base_url }}/api/quartos",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_quartos_findbyid",
+      "_type": "request",
+      "parentId": "fld_quartos",
+      "name": "Buscar Quarto por ID",
+      "description": "GET /api/quartos/:id — ADMIN, RECEPCIONISTA",
+      "method": "GET",
+      "url": "{{ base_url }}/api/quartos/:id",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "parameters": [],
+      "pathParameters": [
+        { "name": "id", "value": "" }
+      ],
+      "body": {},
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_quartos_create",
+      "_type": "request",
+      "parentId": "fld_quartos",
+      "name": "Criar Quarto",
+      "description": "POST /api/quartos — ADMIN",
+      "method": "POST",
+      "url": "{{ base_url }}/api/quartos",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" },
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"nome\": \"Quarto 101\",\n  \"categoria\": \"STANDARD\",\n  \"capacidade\": 2,\n  \"diaria\": 150,\n  \"status\": \"LIVRE\",\n  \"comodidades\": [\"wifi\", \"ar-condicionado\"],\n  \"pousadaId\": \"\"\n}"
+      },
+      "parameters": [],
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_quartos_update",
+      "_type": "request",
+      "parentId": "fld_quartos",
+      "name": "Atualizar Quarto",
+      "description": "PUT /api/quartos/:id — ADMIN (aceita Partial<QuartosDto>)",
+      "method": "PUT",
+      "url": "{{ base_url }}/api/quartos/:id",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" },
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"status\": \"MANUTENCAO\"\n}"
+      },
+      "parameters": [],
+      "pathParameters": [
+        { "name": "id", "value": "" }
+      ],
+      "metaSortKey": 4
+    },
+    {
+      "_id": "req_quartos_delete",
+      "_type": "request",
+      "parentId": "fld_quartos",
+      "name": "Remover Quarto",
+      "description": "DELETE /api/quartos/:id — ADMIN",
+      "method": "DELETE",
+      "url": "{{ base_url }}/api/quartos/:id",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "parameters": [],
+      "pathParameters": [
+        { "name": "id", "value": "" }
+      ],
+      "body": {},
+      "metaSortKey": 5
+    },
+
+    {
+      "_id": "fld_reservas",
+      "_type": "request_group",
+      "parentId": "wrk_pousadaos",
+      "name": "Reservas",
+      "description": "ReservasController — protegido por JwtAuthGuard + RolesGuard (ADMIN, RECEPCIONISTA)",
+      "metaSortKey": 4
+    },
+    {
+      "_id": "req_reservas_findall",
+      "_type": "request",
+      "parentId": "fld_reservas",
+      "name": "Listar Reservas",
+      "description": "GET /api/reservas — ADMIN, RECEPCIONISTA",
+      "method": "GET",
+      "url": "{{ base_url }}/api/reservas",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_reservas_findone",
+      "_type": "request",
+      "parentId": "fld_reservas",
+      "name": "Buscar Reserva por ID",
+      "description": "GET /api/reservas/:id — ADMIN, RECEPCIONISTA",
+      "method": "GET",
+      "url": "{{ base_url }}/api/reservas/:id",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "parameters": [],
+      "pathParameters": [
+        { "name": "id", "value": "" }
+      ],
+      "body": {},
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_reservas_create",
+      "_type": "request",
+      "parentId": "fld_reservas",
+      "name": "Criar Reserva",
+      "description": "POST /api/reservas — ADMIN, RECEPCIONISTA",
+      "method": "POST",
+      "url": "{{ base_url }}/api/reservas",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" },
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"hospedeNome\": \"João Silva\",\n  \"hospedeTelefone\": \"+5511999999999\",\n  \"checkIn\": \"2026-07-01\",\n  \"checkOut\": \"2026-07-05\",\n  \"numHospedes\": 2,\n  \"status\": \"confirmada\",\n  \"canal\": \"direto\",\n  \"statusPagamento\": \"pendente\",\n  \"valorTotal\": 600,\n  \"observacoes\": \"\",\n  \"quartoId\": \"\",\n  \"hospedeId\": \"\",\n  \"pousadaId\": \"\"\n}"
+      },
+      "parameters": [],
+      "metaSortKey": 3
+    },
+
+    {
+      "_id": "fld_usuarios",
+      "_type": "request_group",
+      "parentId": "wrk_pousadaos",
+      "name": "Usuarios",
+      "description": "UsuariosController — protegido por JwtAuthGuard + RolesGuard (ADMIN)",
+      "metaSortKey": 5
+    },
+    {
+      "_id": "req_usuarios_findall",
+      "_type": "request",
+      "parentId": "fld_usuarios",
+      "name": "Listar Usuários",
+      "description": "GET /api/usuarios — ADMIN",
+      "method": "GET",
+      "url": "{{ base_url }}/api/usuarios",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_usuarios_findbyid",
+      "_type": "request",
+      "parentId": "fld_usuarios",
+      "name": "Buscar Usuário por ID",
+      "description": "GET /api/usuarios/:id — ADMIN",
+      "method": "GET",
+      "url": "{{ base_url }}/api/usuarios/:id",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "parameters": [],
+      "pathParameters": [
+        { "name": "id", "value": "" }
+      ],
+      "body": {},
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_usuarios_create",
+      "_type": "request",
+      "parentId": "fld_usuarios",
+      "name": "Criar Usuário",
+      "description": "POST /api/usuarios — ADMIN",
+      "method": "POST",
+      "url": "{{ base_url }}/api/usuarios",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" },
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"nome\": \"Maria Recepção\",\n  \"email\": \"maria@pousada.com\",\n  \"role\": \"RECEPCIONISTA\"\n}"
+      },
+      "parameters": [],
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_usuarios_update",
+      "_type": "request",
+      "parentId": "fld_usuarios",
+      "name": "Atualizar Usuário",
+      "description": "PUT /api/usuarios/:id — ADMIN",
+      "method": "PUT",
+      "url": "{{ base_url }}/api/usuarios/:id",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" },
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"nome\": \"Maria Recepção Atualizada\",\n  \"email\": \"maria@pousada.com\",\n  \"role\": \"ADMIN\"\n}"
+      },
+      "parameters": [],
+      "pathParameters": [
+        { "name": "id", "value": "" }
+      ],
+      "metaSortKey": 4
+    },
+    {
+      "_id": "req_usuarios_desativar",
+      "_type": "request",
+      "parentId": "fld_usuarios",
+      "name": "Desativar Usuário",
+      "description": "PATCH /api/usuarios/:id/desativar — ADMIN",
+      "method": "PATCH",
+      "url": "{{ base_url }}/api/usuarios/:id/desativar",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "parameters": [],
+      "pathParameters": [
+        { "name": "id", "value": "" }
+      ],
+      "body": {},
+      "metaSortKey": 5
+    },
+    {
+      "_id": "req_usuarios_reativar",
+      "_type": "request",
+      "parentId": "fld_usuarios",
+      "name": "Reativar Usuário",
+      "description": "PATCH /api/usuarios/:id/reativar — ADMIN",
+      "method": "PATCH",
+      "url": "{{ base_url }}/api/usuarios/:id/reativar",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "parameters": [],
+      "pathParameters": [
+        { "name": "id", "value": "" }
+      ],
+      "body": {},
+      "metaSortKey": 6
+    },
+    {
+      "_id": "req_usuarios_resetsenha",
+      "_type": "request",
+      "parentId": "fld_usuarios",
+      "name": "Resetar Senha do Usuário",
+      "description": "PATCH /api/usuarios/:id/senha — ADMIN",
+      "method": "PATCH",
+      "url": "{{ base_url }}/api/usuarios/:id/senha",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" },
+        { "name": "Authorization", "value": "Bearer {{ token }}" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"novaSenha\": \"novaSenha123\"\n}"
+      },
+      "parameters": [],
+      "pathParameters": [
+        { "name": "id", "value": "" }
+      ],
+      "metaSortKey": 7
+    }
+  ]
+}

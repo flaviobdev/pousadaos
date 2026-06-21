@@ -33,6 +33,8 @@ import { HttpExceptionFilter } from "../common/exceptions/filters/http-exception
 import { PaginationDto } from "../common/dto/pagination.dto";
 import type { PaginatedResult } from "../common/interfaces/paginated-result.interface";
 import type { JwtPayload } from "../auth/jwt-payload.interface";
+import { AuditoriaService } from "../auditoria/auditoria.service";
+import { formatarMoeda } from "../common/utils/formatar-moeda.util";
 
 const TAMANHO_MAXIMO_COMPROVANTE = 5 * 1024 * 1024;
 const TIPOS_COMPROVANTE_ACEITOS = /^(image\/jpe?g|image\/png|image\/webp|application\/pdf)$/;
@@ -61,7 +63,10 @@ function pipeArquivoComprovante() {
 @Roles(UsuarioRole.ADMIN, UsuarioRole.RECEPCIONISTA)
 
 export class ReservasController {
-  constructor(private readonly reservasService: ReservasService) {}
+  constructor(
+    private readonly reservasService: ReservasService,
+    private readonly auditoriaService: AuditoriaService,
+  ) {}
 
   @Get()
   async findAll(
@@ -92,8 +97,17 @@ export class ReservasController {
   }
 
   @Post()
-  async create(@Body() createReservaDto: CreateReservaDto) {
-    return this.reservasService.create(createReservaDto);
+  async create(@CurrentUser() usuarioLogado: JwtPayload, @Body() createReservaDto: CreateReservaDto) {
+    const resultado = await this.reservasService.create(createReservaDto);
+    await this.auditoriaService.registrar({
+      pousadaId: usuarioLogado.pousadaId,
+      usuarioId: usuarioLogado.sub,
+      acao: "reserva.criar",
+      entidade: "Reserva",
+      entidadeId: resultado.id,
+      descricao: `Criou a reserva de ${resultado.hospede} (${formatarMoeda(resultado.valorTotal)})`,
+    });
+    return resultado;
   }
 
   @Patch(":id/sinal")
@@ -111,7 +125,16 @@ export class ReservasController {
     @Param("id") id: string,
     @Body() dto: ConfirmarPagamentoDto,
   ): Promise<ConfirmacaoPagamento> {
-    return this.reservasService.confirmarPagamentoSinal(usuarioLogado.pousadaId, id, dto);
+    const resultado = await this.reservasService.confirmarPagamentoSinal(usuarioLogado.pousadaId, id, dto);
+    await this.auditoriaService.registrar({
+      pousadaId: usuarioLogado.pousadaId,
+      usuarioId: usuarioLogado.sub,
+      acao: "pagamento.confirmar_sinal",
+      entidade: "Reserva",
+      entidadeId: id,
+      descricao: `Confirmou o pagamento do sinal de ${resultado.reserva.hospede} (${formatarMoeda(resultado.reserva.valorSinal ?? 0)})`,
+    });
+    return resultado;
   }
 
   @Patch(":id/restante/confirmar-pagamento")
@@ -120,7 +143,16 @@ export class ReservasController {
     @Param("id") id: string,
     @Body() dto: ConfirmarPagamentoDto,
   ): Promise<ConfirmacaoPagamento> {
-    return this.reservasService.confirmarPagamentoRestante(usuarioLogado.pousadaId, id, dto);
+    const resultado = await this.reservasService.confirmarPagamentoRestante(usuarioLogado.pousadaId, id, dto);
+    await this.auditoriaService.registrar({
+      pousadaId: usuarioLogado.pousadaId,
+      usuarioId: usuarioLogado.sub,
+      acao: "pagamento.confirmar_restante",
+      entidade: "Reserva",
+      entidadeId: id,
+      descricao: `Confirmou o pagamento do restante de ${resultado.reserva.hospede} (${formatarMoeda(resultado.reserva.valorRestante ?? 0)})`,
+    });
+    return resultado;
   }
 
   @Post(":id/sinal/comprovante")

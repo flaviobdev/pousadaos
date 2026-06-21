@@ -263,3 +263,20 @@ export interface PainelHoje {
   quartosDisponiveisHoje: number;
   reservasComConflito: ReservaComConflito[];
 }
+
+export type CategoriaAcaoAuditoria = "pagamento" | "reserva" | "quarto" | "usuario" | "bloqueio_externo";
+
+export interface LogAuditoria {
+  id: string;
+  pousadaId: string;
+  usuarioId: string;
+  usuarioNome: string;
+  usuarioRole: RoleUsuario;
+  acao: string;
+  entidade: string;
+  entidadeId: string;
+  descricao: string;
+  dadosAntes: Record<string, unknown> | null;
+  dadosDepois: Record<string, unknown> | null;
+  createdAt: string;
+}

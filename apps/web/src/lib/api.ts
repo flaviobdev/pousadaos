@@ -3,12 +3,14 @@ import type {
   AvisoReservaExistente,
   BloqueioExterno,
   CanalReserva,
+  CategoriaAcaoAuditoria,
   CategoriaQuarto,
   CicloCobranca,
   ConectarWhatsappResponse,
   ConflitoReserva,
   FormaPagamentoSinal,
   Hospede,
+  LogAuditoria,
   OrigemBloqueio,
   PagamentoPendente,
   PaginatedResponse,
@@ -367,6 +369,32 @@ export async function deleteBloqueioExterno(id: string): Promise<void> {
 
 export async function getUsuarios(params?: PaginacaoParams): Promise<PaginatedResponse<Usuario>> {
   return apiFetch<PaginatedResponse<Usuario>>(`/api/usuarios${paraQueryString(params)}`);
+}
+
+export interface AuditoriaFiltros extends PaginacaoParams {
+  usuarioId?: string;
+  acao?: string;
+  categoria?: CategoriaAcaoAuditoria;
+  dataInicio?: string;
+  dataFim?: string;
+}
+
+function paraAuditoriaQueryString(filtros?: AuditoriaFiltros): string {
+  if (!filtros) return "";
+  const query = new URLSearchParams();
+  if (filtros.limit !== undefined) query.set("limit", String(filtros.limit));
+  if (filtros.offset !== undefined) query.set("offset", String(filtros.offset));
+  if (filtros.usuarioId) query.set("usuarioId", filtros.usuarioId);
+  if (filtros.acao) query.set("acao", filtros.acao);
+  if (filtros.categoria) query.set("categoria", filtros.categoria);
+  if (filtros.dataInicio) query.set("dataInicio", filtros.dataInicio);
+  if (filtros.dataFim) query.set("dataFim", filtros.dataFim);
+  const qs = query.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export async function getAuditoria(filtros?: AuditoriaFiltros): Promise<PaginatedResponse<LogAuditoria>> {
+  return apiFetch<PaginatedResponse<LogAuditoria>>(`/api/auditoria${paraAuditoriaQueryString(filtros)}`);
 }
 
 export interface CreateUsuarioInput {

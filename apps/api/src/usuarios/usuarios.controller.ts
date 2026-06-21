@@ -20,12 +20,16 @@ import { UsuariosService } from "./usuarios.service";
 import { CreateUsuarioDto } from "./dto/create-usuario.dto";
 import { UpdateUsuarioDto } from "./dto/update-usuario.dto";
 import { ResetSenhaDto } from "./dto/reset-senha.dto";
+import { AuditoriaService } from "../auditoria/auditoria.service";
 
 @Controller("api/usuarios")
 @Roles(UsuarioRole.ADMIN)
 @UseFilters(HttpExceptionFilter)
 export class UsuariosController {
-  constructor(private readonly usuariosService: UsuariosService) {}
+  constructor(
+    private readonly usuariosService: UsuariosService,
+    private readonly auditoriaService: AuditoriaService,
+  ) {}
 
   @Get()
   findAll(@CurrentUser() usuarioLogado: JwtPayload, @Query() paginationDto: PaginationDto) {
@@ -38,8 +42,17 @@ export class UsuariosController {
   }
 
   @Post()
-  create(@CurrentUser() usuarioLogado: JwtPayload, @Body() dto: CreateUsuarioDto) {
-    return this.usuariosService.create(usuarioLogado.pousadaId, dto);
+  async create(@CurrentUser() usuarioLogado: JwtPayload, @Body() dto: CreateUsuarioDto) {
+    const resultado = await this.usuariosService.create(usuarioLogado.pousadaId, dto);
+    await this.auditoriaService.registrar({
+      pousadaId: usuarioLogado.pousadaId,
+      usuarioId: usuarioLogado.sub,
+      acao: "usuario.criar",
+      entidade: "Usuario",
+      entidadeId: resultado.id,
+      descricao: `Criou o usuário ${resultado.nome} (${resultado.role === "ADMIN" ? "Admin" : "Recepcionista"})`,
+    });
+    return resultado;
   }
 
   @Put(":id")
@@ -52,8 +65,17 @@ export class UsuariosController {
   }
 
   @Patch(":id/desativar")
-  desativar(@CurrentUser() usuarioLogado: JwtPayload, @Param("id") id: string) {
-    return this.usuariosService.desativar(usuarioLogado.pousadaId, id, usuarioLogado.sub);
+  async desativar(@CurrentUser() usuarioLogado: JwtPayload, @Param("id") id: string) {
+    const resultado = await this.usuariosService.desativar(usuarioLogado.pousadaId, id, usuarioLogado.sub);
+    await this.auditoriaService.registrar({
+      pousadaId: usuarioLogado.pousadaId,
+      usuarioId: usuarioLogado.sub,
+      acao: "usuario.desativar",
+      entidade: "Usuario",
+      entidadeId: resultado.id,
+      descricao: `Desativou o usuário ${resultado.nome}`,
+    });
+    return resultado;
   }
 
   @Patch(":id/reativar")
@@ -62,11 +84,20 @@ export class UsuariosController {
   }
 
   @Patch(":id/senha")
-  resetSenha(
+  async resetSenha(
     @CurrentUser() usuarioLogado: JwtPayload,
     @Param("id") id: string,
     @Body() dto: ResetSenhaDto,
   ) {
-    return this.usuariosService.resetSenha(usuarioLogado.pousadaId, id, dto);
+    const resultado = await this.usuariosService.resetSenha(usuarioLogado.pousadaId, id, dto);
+    await this.auditoriaService.registrar({
+      pousadaId: usuarioLogado.pousadaId,
+      usuarioId: usuarioLogado.sub,
+      acao: "usuario.resetar_senha",
+      entidade: "Usuario",
+      entidadeId: resultado.id,
+      descricao: `Redefiniu a senha do usuário ${resultado.nome}`,
+    });
+    return resultado;
   }
 }

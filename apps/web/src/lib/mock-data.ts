@@ -77,6 +77,41 @@ export function formatarDataLonga(iso: string): string {
   });
 }
 
+export function formatarDataHoraCompleta(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function formatarTempoRelativo(iso: string): string {
+  const data = new Date(iso);
+  const agora = new Date();
+  const diffMin = Math.floor((agora.getTime() - data.getTime()) / 60_000);
+  const hora = data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+  if (diffMin < 1) return "agora mesmo";
+  if (diffMin < 60) return `há ${diffMin} minuto${diffMin === 1 ? "" : "s"}`;
+
+  const diffHoras = Math.floor(diffMin / 60);
+  if (diffHoras < 24) return `há ${diffHoras} hora${diffHoras === 1 ? "" : "s"}`;
+
+  if (data.toDateString() === agora.toDateString()) return `hoje às ${hora}`;
+
+  const ontem = new Date(agora);
+  ontem.setDate(ontem.getDate() - 1);
+  if (data.toDateString() === ontem.toDateString()) return `ontem às ${hora}`;
+
+  const diffDias = Math.floor(diffHoras / 24);
+  if (diffDias < 7) return `há ${diffDias} dia${diffDias === 1 ? "" : "s"}`;
+
+  return formatarDataNumerica(iso);
+}
+
 export function formatarTelefone(valor: string): string {
   const digitos = valor.replace(/\D/g, "").slice(0, 11);
 

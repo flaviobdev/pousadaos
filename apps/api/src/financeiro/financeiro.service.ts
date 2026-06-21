@@ -177,12 +177,15 @@ export class FinanceiroService {
         valorTotal: dto.valorTotal,
         historicoValor: [...historico, novaEntrada] as unknown as Prisma.InputJsonValue,
       },
+      include: { hospede: true },
     });
 
     return {
       ...atualizada,
       valorTotal: atualizada.valorTotal.toNumber(),
       valorPago: atualizada.valorPago?.toNumber() ?? null,
+      valorAnterior: novaEntrada.valorAnterior,
+      hospedeNome: atualizada.hospede.nome,
     };
   }
 
@@ -211,12 +214,14 @@ export class FinanceiroService {
         pagamento: dto.pagamento,
         valorPago,
       },
+      include: { hospede: true },
     });
 
     return {
       ...atualizada,
       valorTotal: atualizada.valorTotal.toNumber(),
       valorPago: atualizada.valorPago?.toNumber() ?? null,
+      hospedeNome: atualizada.hospede.nome,
     };
   }
 

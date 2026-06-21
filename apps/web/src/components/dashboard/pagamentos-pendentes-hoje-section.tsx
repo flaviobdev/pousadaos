@@ -6,7 +6,7 @@ import type { PagamentoPendenteHoje } from "@/lib/types";
 
 export function PagamentosPendentesHojeSection({ pendentes }: { pendentes: PagamentoPendenteHoje[] }) {
   return (
-    <div className="rounded-2xl border border-border/70 bg-card px-5 py-5">
+    <div className="min-w-0 rounded-2xl border border-border/70 bg-card px-5 py-5">
       <div className="flex items-center gap-2.5">
         <span className="flex size-8 items-center justify-center rounded-lg bg-status-ocupado text-status-ocupado-foreground">
           <BellRing className="size-4" />
@@ -22,7 +22,7 @@ export function PagamentosPendentesHojeSection({ pendentes }: { pendentes: Pagam
           {pendentes.map((pendente) => (
             <li
               key={pendente.reservaId}
-              className="flex items-center justify-between gap-3 rounded-xl bg-muted/60 px-3.5 py-3"
+              className="flex flex-col gap-2 rounded-xl bg-muted/60 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-foreground">{pendente.hospedeNome}</p>
@@ -30,7 +30,7 @@ export function PagamentosPendentesHojeSection({ pendentes }: { pendentes: Pagam
                   Prazo {formatarDataDeReferencia(pendente.dataLimite)}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-3">
+              <div className="flex items-center justify-between gap-3 sm:shrink-0 sm:justify-end">
                 <span className="font-mono text-sm font-medium tabular-nums text-foreground">
                   {formatarMoedaDetalhada(pendente.valorPendente)}
                 </span>

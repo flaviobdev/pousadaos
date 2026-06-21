@@ -38,7 +38,7 @@ export function QuartosParaLimparSection({
   }
 
   return (
-    <div className="rounded-2xl border border-border/70 bg-card px-5 py-5">
+    <div className="min-w-0 rounded-2xl border border-border/70 bg-card px-5 py-5">
       <div className="flex items-center gap-2.5">
         <span className="flex size-8 items-center justify-center rounded-lg bg-status-limpeza text-status-limpeza-foreground">
           <Sparkles className="size-4" />

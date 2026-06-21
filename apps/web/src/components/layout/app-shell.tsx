@@ -9,6 +9,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { InstallPrompt } from "@/components/install-prompt";
+import { InstallPromptIOS } from "@/components/install-prompt-ios";
 import { getPousada } from "@/lib/api";
 import type { Pousada } from "@/lib/types";
 
@@ -75,7 +76,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
+      {/* Mutuamente exclusivos por natureza: beforeinstallprompt nunca dispara no iOS, e a
+          detecção de iOS nunca dá true fora dele — não precisa de um switch explícito aqui. */}
       <InstallPrompt />
+      <InstallPromptIOS />
     </div>
   );
 }

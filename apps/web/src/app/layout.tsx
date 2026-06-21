@@ -14,8 +14,8 @@ const workSans = Work_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "PousadaOS — Painel da pousada",
-  description: "Gestão simples de pousadas no Nordeste do Brasil.",
+  title: "PousadaOS — Gestão de pousadas simples e eficiente",
+  description: "Gestão simples para pousadas que querem crescer.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

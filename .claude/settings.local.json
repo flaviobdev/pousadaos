@@ -235,7 +235,8 @@
       "Bash(mv public/screenshots/*.png src/components/landing/screenshots/)",
       "Bash(rmdir public/screenshots)",
       "Bash(kill 8674 8675 62378 62379)",
-      "Bash(echo \"exit: $?\")"
+      "Bash(echo \"exit: $?\")",
+      "Bash(git commit *)"
     ]
   }
 }

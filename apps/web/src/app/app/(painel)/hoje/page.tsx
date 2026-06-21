@@ -55,6 +55,12 @@ export default function HojePage() {
     );
   }
 
+  function recarregarPainel() {
+    getPainelHoje()
+      .then(setPainel)
+      .catch(() => toast.error("Não foi possível atualizar o painel do dia."));
+  }
+
   const telaOperacionalVazia = Boolean(
     painel &&
       painel.entradasHoje.length === 0 &&
@@ -128,7 +134,11 @@ export default function HojePage() {
 
               <div className="grid gap-4 lg:grid-cols-2">
                 <QuartosParaLimparSection quartos={painel.quartosParaLimpar} onLimpo={removerQuartoLimpo} />
-                <PagamentosPendentesHojeSection pendentes={painel.pagamentosPendentes} />
+                <PagamentosPendentesHojeSection
+                  pendentes={painel.pagamentosPendentes}
+                  quartos={quartos}
+                  onAtualizado={recarregarPainel}
+                />
               </div>
             </>
           )}

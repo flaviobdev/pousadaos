@@ -115,6 +115,7 @@ model Pousada {
   reservas          Reserva[]
   pagamentos        Pagamentos[]
   bloqueiosExternos BloqueioExterno[]
+  logsAuditoria     LogAuditoria[]
 
   @@map("pousadas")
 }
@@ -237,6 +238,26 @@ model Pagamentos {
 
   @@index([pousadaId])
   @@map("pagamentos")
+}
+
+model LogAuditoria {
+  id          String   @id @default(uuid())
+  pousadaId   String
+  usuarioId   String
+  usuarioNome String
+  usuarioRole UsuarioRole
+  acao        String
+  entidade    String
+  entidadeId  String
+  descricao   String
+  dadosAntes  Json?
+  dadosDepois Json?
+  createdAt   DateTime @default(now())
+
+  pousada Pousada @relation(fields: [pousadaId], references: [id])
+
+  @@index([pousadaId, createdAt])
+  @@map("logs_auditoria")
 }
 
 model BloqueioExterno {

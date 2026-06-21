@@ -123,6 +123,19 @@ export class BloqueiosExternosService {
     };
   }
 
+  async findById(id: string, pousadaId: string): Promise<BloqueioExternoComQuarto | null> {
+    const bloqueio = await this.prismaService.bloqueioExterno.findUnique({
+      where: { id },
+      include: { quarto: true },
+    });
+
+    if (!bloqueio || bloqueio.pousadaId !== pousadaId) {
+      return null;
+    }
+
+    return mapBloqueio(bloqueio, "");
+  }
+
   async remove(id: string, pousadaId: string): Promise<void> {
     const bloqueio = await this.prismaService.bloqueioExterno.findUnique({ where: { id } });
 

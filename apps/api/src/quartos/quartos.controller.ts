@@ -7,13 +7,17 @@ import { UsuarioRole } from '../generated/prisma/client';
 import { QuartosDto } from "./dto/quartos.dto";
 import { HttpExceptionFilter } from "../common/exceptions/filters/http-exception.filter";
 import type { JwtPayload } from "../auth/jwt-payload.interface";
+import { AuditoriaService } from "../auditoria/auditoria.service";
 
 
 @Controller("api/quartos")
 @Roles(UsuarioRole.ADMIN, UsuarioRole.RECEPCIONISTA)
 @UseFilters(HttpExceptionFilter)
 export class QuartosController {
-  constructor(private readonly quartosService: QuartosService) {}
+  constructor(
+    private readonly quartosService: QuartosService,
+    private readonly auditoriaService: AuditoriaService,
+  ) {}
 
   @Get()
   async findAll(@CurrentUser() usuarioLogado: JwtPayload): Promise<Quarto[]> {
@@ -27,19 +31,50 @@ export class QuartosController {
 
   @Post()
   @Roles(UsuarioRole.ADMIN)
-  async create(@Body() quarto: QuartosDto): Promise<Quarto> {
-    return this.quartosService.create(quarto);
+  async create(@CurrentUser() usuarioLogado: JwtPayload, @Body() quarto: QuartosDto): Promise<Quarto> {
+    const resultado = await this.quartosService.create(quarto);
+    await this.auditoriaService.registrar({
+      pousadaId: usuarioLogado.pousadaId,
+      usuarioId: usuarioLogado.sub,
+      acao: "quarto.criar",
+      entidade: "Quarto",
+      entidadeId: resultado.id,
+      descricao: `Criou o quarto ${resultado.nome}`,
+    });
+    return resultado;
   }
 
   @Put(":id")
   @Roles(UsuarioRole.ADMIN)
-  async update(@Param("id") id: string, @Body() quarto: Partial<QuartosDto>): Promise<Quarto> {
-    return this.quartosService.update(id, quarto);
+  async update(
+    @CurrentUser() usuarioLogado: JwtPayload,
+    @Param("id") id: string,
+    @Body() quarto: Partial<QuartosDto>,
+  ): Promise<Quarto> {
+    const resultado = await this.quartosService.update(id, quarto);
+    await this.auditoriaService.registrar({
+      pousadaId: usuarioLogado.pousadaId,
+      usuarioId: usuarioLogado.sub,
+      acao: "quarto.editar",
+      entidade: "Quarto",
+      entidadeId: resultado.id,
+      descricao: `Editou o quarto ${resultado.nome}`,
+    });
+    return resultado;
   }
 
   @Delete(":id")
   @Roles(UsuarioRole.ADMIN)
-  async delete(@Param("id") id: string): Promise<void> {
-    return this.quartosService.delete(id);
+  async delete(@CurrentUser() usuarioLogado: JwtPayload, @Param("id") id: string): Promise<void> {
+    const quarto = await this.quartosService.findById(id);
+    await this.quartosService.delete(id);
+    await this.auditoriaService.registrar({
+      pousadaId: usuarioLogado.pousadaId,
+      usuarioId: usuarioLogado.sub,
+      acao: "quarto.desativar",
+      entidade: "Quarto",
+      entidadeId: id,
+      descricao: `Desativou o quarto ${quarto.nome}`,
+    });
   }
 }

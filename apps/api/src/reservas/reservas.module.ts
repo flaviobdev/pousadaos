@@ -4,9 +4,10 @@ import { ReservasService } from "./reservas.service";
 import { WhatsappModule } from "src/whatsapp/whatsapp.module";
 import { BloqueiosExternosModule } from "src/bloqueios-externos/bloqueios-externos.module";
 import { CloudinaryModule } from "src/cloudinary/cloudinary.module";
+import { AuditoriaModule } from "src/auditoria/auditoria.module";
 
 @Module({
-  imports: [WhatsappModule, BloqueiosExternosModule, CloudinaryModule],
+  imports: [WhatsappModule, BloqueiosExternosModule, CloudinaryModule, AuditoriaModule],
   controllers: [ReservasController],
   providers: [ReservasService],
   exports: [ReservasService],

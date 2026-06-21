@@ -6,6 +6,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UseFilters,
 
 } from "@nestjs/common";
@@ -13,6 +14,7 @@ import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
 import { UsuarioRole } from "../generated/prisma/client";
 import { HttpExceptionFilter } from "../common/exceptions/filters/http-exception.filter";
+import { PaginationDto } from "../common/dto/pagination.dto";
 import type { JwtPayload } from "../auth/jwt-payload.interface";
 import { UsuariosService } from "./usuarios.service";
 import { CreateUsuarioDto } from "./dto/create-usuario.dto";
@@ -26,8 +28,8 @@ export class UsuariosController {
   constructor(private readonly usuariosService: UsuariosService) {}
 
   @Get()
-  findAll(@CurrentUser() usuarioLogado: JwtPayload) {
-    return this.usuariosService.findAll(usuarioLogado.pousadaId);
+  findAll(@CurrentUser() usuarioLogado: JwtPayload, @Query() paginationDto: PaginationDto) {
+    return this.usuariosService.findAll(usuarioLogado.pousadaId, paginationDto);
   }
 
   @Get(":id")

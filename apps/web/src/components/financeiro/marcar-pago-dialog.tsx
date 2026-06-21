@@ -104,6 +104,11 @@ function MarcarPagoConteudo({
         )}
       </div>
 
+      <p className="text-xs text-muted-foreground">
+        Quer anexar o comprovante? Você pode fazer isso na tela de Reservas, no detalhe dessa
+        reserva.
+      </p>
+
       {erro && <p className="text-sm text-destructive">{erro}</p>}
 
       <DialogFooter>

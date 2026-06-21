@@ -1,22 +1,29 @@
 import { LogIn, LogOut } from "lucide-react";
-import type { Quarto, Reserva } from "@/lib/types";
+import type { EntradaHoje, SaidaHoje, StatusPagamento } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-const rotuloPagamento: Record<Reserva["statusPagamento"], string> = {
+const rotuloPagamento: Record<StatusPagamento, string> = {
   pago: "Pago",
   parcial: "Pago parcial",
   pendente: "Pendente",
 };
 
+function subtitulo(tipo: "entrada" | "saida", item: EntradaHoje | SaidaHoje): string {
+  if (tipo === "entrada") {
+    const entrada = item as EntradaHoje;
+    return `${entrada.quartoNome} · ${entrada.numeroHospedes} ${entrada.numeroHospedes === 1 ? "hóspede" : "hóspedes"}`;
+  }
+  const saida = item as SaidaHoje;
+  return saida.checkoutFeito ? `${saida.quartoNome} · checkout feito` : `${saida.quartoNome} · aguardando saída`;
+}
+
 export function MovimentoList({
   tipo,
-  reservas,
-  quartos,
+  itens,
 }: {
   tipo: "entrada" | "saida";
-  reservas: Reserva[];
-  quartos: Quarto[];
+  itens: (EntradaHoje | SaidaHoje)[];
 }) {
   const Icon = tipo === "entrada" ? LogIn : LogOut;
 
@@ -36,43 +43,37 @@ export function MovimentoList({
         <h3 className="font-heading text-base font-medium text-foreground">
           {tipo === "entrada" ? "Entradas de hoje" : "Saídas de hoje"}
         </h3>
-        <span className="ml-auto text-sm text-muted-foreground">{reservas.length}</span>
+        <span className="ml-auto text-sm text-muted-foreground">{itens.length}</span>
       </div>
 
-      {reservas.length === 0 ? (
+      {itens.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">
           {tipo === "entrada" ? "Nenhuma entrada prevista para hoje." : "Nenhuma saída prevista para hoje."}
         </p>
       ) : (
         <ul className="mt-4 flex flex-col gap-3">
-          {reservas.map((reserva) => {
-            const quarto = quartos.find((q) => q.id === reserva.quartoId);
-            return (
-              <li
-                key={reserva.id}
-                className="flex items-center justify-between gap-3 rounded-xl bg-muted/60 px-3.5 py-3"
+          {itens.map((item) => (
+            <li
+              key={item.reservaId}
+              className="flex items-center justify-between gap-3 rounded-xl bg-muted/60 px-3.5 py-3"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-foreground">{item.hospedeNome}</p>
+                <p className="text-xs text-muted-foreground">{subtitulo(tipo, item)}</p>
+              </div>
+              <Badge
+                variant="outline"
+                className={cn(
+                  "shrink-0 border-transparent text-xs",
+                  item.statusPagamento === "pago" && "bg-status-livre text-status-livre-foreground",
+                  item.statusPagamento === "parcial" && "bg-status-limpeza text-status-limpeza-foreground",
+                  item.statusPagamento === "pendente" && "bg-status-ocupado text-status-ocupado-foreground",
+                )}
               >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">{reserva.hospede}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {quarto?.nome} · {reserva.numHospedes}{" "}
-                    {reserva.numHospedes === 1 ? "hóspede" : "hóspedes"}
-                  </p>
-                </div>
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    "shrink-0 border-transparent text-xs",
-                    reserva.statusPagamento === "pago" && "bg-status-livre text-status-livre-foreground",
-                    reserva.statusPagamento === "parcial" && "bg-status-limpeza text-status-limpeza-foreground",
-                    reserva.statusPagamento === "pendente" && "bg-status-ocupado text-status-ocupado-foreground",
-                  )}
-                >
-                  {rotuloPagamento[reserva.statusPagamento]}
-                </Badge>
-              </li>
-            );
-          })}
+                {rotuloPagamento[item.statusPagamento]}
+              </Badge>
+            </li>
+          ))}
         </ul>
       )}
     </div>

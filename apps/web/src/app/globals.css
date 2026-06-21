@@ -125,57 +125,60 @@
 }
 
 .dark {
-  --background: oklch(0.2 0.025 50);
-  --foreground: oklch(0.94 0.018 78);
+  /* Marrom-carvão de madeira escura à noite — nunca preto puro */
+  --background: oklch(0.19 0.022 50);
+  --foreground: oklch(0.96 0.014 75);
 
-  --card: oklch(0.255 0.028 50);
-  --card-foreground: oklch(0.94 0.018 78);
+  /* Card sobe um degrau de luz sobre o fundo — elevação sutil, tipo luz de varanda */
+  --card: oklch(0.245 0.027 50);
+  --card-foreground: oklch(0.96 0.014 75);
 
-  --popover: oklch(0.255 0.028 50);
-  --popover-foreground: oklch(0.94 0.018 78);
+  --popover: oklch(0.245 0.027 50);
+  --popover-foreground: oklch(0.96 0.014 75);
 
-  --primary: oklch(0.62 0.1 190);
-  --primary-foreground: oklch(0.18 0.025 50);
+  /* Turquesa de lagoa sob lua — mesmo matiz do claro, mais vibrante para se destacar do carvão */
+  --primary: oklch(0.66 0.11 190);
+  --primary-foreground: oklch(0.16 0.025 50);
 
   --secondary: oklch(0.32 0.04 45);
-  --secondary-foreground: oklch(0.92 0.025 75);
+  --secondary-foreground: oklch(0.93 0.025 75);
 
   --muted: oklch(0.3 0.028 50);
-  --muted-foreground: oklch(0.72 0.025 75);
+  --muted-foreground: oklch(0.78 0.03 75);
 
-  --accent: oklch(0.34 0.05 178);
-  --accent-foreground: oklch(0.92 0.025 178);
+  --accent: oklch(0.36 0.06 178);
+  --accent-foreground: oklch(0.94 0.03 178);
 
-  --destructive: oklch(0.63 0.16 28);
-  --destructive-foreground: oklch(0.96 0.012 84);
+  --destructive: oklch(0.66 0.16 28);
+  --destructive-foreground: oklch(0.97 0.012 84);
 
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.62 0.1 190);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.66 0.11 190);
 
-  --chart-1: oklch(0.62 0.1 190);
-  --chart-2: oklch(0.68 0.13 45);
-  --chart-3: oklch(0.78 0.09 88);
-  --chart-4: oklch(0.6 0.08 155);
-  --chart-5: oklch(0.72 0.04 75);
+  --chart-1: oklch(0.68 0.13 190);
+  --chart-2: oklch(0.7 0.14 45);
+  --chart-3: oklch(0.8 0.1 88);
+  --chart-4: oklch(0.64 0.09 155);
+  --chart-5: oklch(0.75 0.045 75);
 
   --sidebar: oklch(0.16 0.022 50);
-  --sidebar-foreground: oklch(0.91 0.022 78);
-  --sidebar-primary: oklch(0.62 0.1 190);
+  --sidebar-foreground: oklch(0.93 0.018 78);
+  --sidebar-primary: oklch(0.66 0.11 190);
   --sidebar-primary-foreground: oklch(0.16 0.022 50);
   --sidebar-accent: oklch(0.24 0.026 50);
-  --sidebar-accent-foreground: oklch(0.96 0.018 78);
+  --sidebar-accent-foreground: oklch(0.97 0.014 78);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.62 0.1 190);
+  --sidebar-ring: oklch(0.66 0.11 190);
 
   --status-livre: oklch(0.4 0.07 165);
-  --status-livre-foreground: oklch(0.88 0.06 165);
+  --status-livre-foreground: oklch(0.9 0.06 165);
   --status-ocupado: oklch(0.42 0.075 40);
-  --status-ocupado-foreground: oklch(0.88 0.06 50);
+  --status-ocupado-foreground: oklch(0.9 0.06 50);
   --status-limpeza: oklch(0.4 0.05 85);
-  --status-limpeza-foreground: oklch(0.88 0.05 95);
+  --status-limpeza-foreground: oklch(0.9 0.05 95);
   --status-manutencao: oklch(0.35 0.012 60);
-  --status-manutencao-foreground: oklch(0.85 0.012 60);
+  --status-manutencao-foreground: oklch(0.88 0.012 60);
 
   /* Glow ambiente do body — lagoa sob lua, luz de lampião na varanda */
   --glow-1: oklch(0.34 0.05 178 / 35%);

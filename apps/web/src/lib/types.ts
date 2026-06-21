@@ -72,6 +72,7 @@ export interface Reserva {
   valorRestante: number | null;
   restantePago: boolean;
   dataPagamentoRestante: string | null;
+  comprovanteRestanteUrl: string | null;
   formaPagamentoSinal: FormaPagamentoSinal | null;
   formaPagamentoRestante: FormaPagamentoSinal | null;
   sinalVencido: boolean;
@@ -181,6 +182,8 @@ export interface ConectarWhatsappResponse {
 
 export type PlanoSaas = "UNICO";
 
+export type CicloCobranca = "MENSAL" | "ANUAL";
+
 export interface Pousada {
   id: string;
   nome: string;
@@ -194,6 +197,69 @@ export interface Pousada {
   whatsappNumero: string | null;
   whatsappAtivo: boolean;
   plano: PlanoSaas;
+  cicloCobranca: CicloCobranca;
   chavePix: string | null;
   nomeFavorecidoPix: string | null;
+}
+
+export interface PlanoInfo extends Pousada {
+  valorVigente: number;
+  proximaCobranca: string; // ISO datetime
+}
+
+export interface EntradaHoje {
+  reservaId: string;
+  hospedeNome: string;
+  quartoNome: string;
+  numeroHospedes: number;
+  statusPagamento: StatusPagamento;
+  horarioPrevisto: string | null;
+}
+
+export interface SaidaHoje {
+  reservaId: string;
+  hospedeNome: string;
+  quartoNome: string;
+  statusPagamento: StatusPagamento;
+  checkoutFeito: boolean;
+}
+
+export type MotivoLimpeza = "checkout_hoje" | "manutencao" | "limpeza";
+
+export interface QuartoParaLimpar {
+  quartoId: string;
+  quartoNome: string;
+  motivo: MotivoLimpeza;
+}
+
+export interface PagamentoPendenteHoje {
+  reservaId: string;
+  hospedeNome: string;
+  valorPendente: number;
+  dataLimite: string; // ISO datetime
+}
+
+export interface HospedeEmAtrasoCheckout {
+  reservaId: string;
+  hospedeNome: string;
+  quartoNome: string;
+  horarioCheckoutPrevisto: string;
+}
+
+export interface ReservaComConflito {
+  reservaId: string;
+  hospedeNome: string;
+  quartoNome: string;
+  origemConflito: OrigemBloqueio;
+}
+
+export interface PainelHoje {
+  entradasHoje: EntradaHoje[];
+  saidasHoje: SaidaHoje[];
+  quartosParaLimpar: QuartoParaLimpar[];
+  pagamentosPendentes: PagamentoPendenteHoje[];
+  preReservasVencendoHoje: never[];
+  hospedesEmAtrasoCheckout: HospedeEmAtrasoCheckout[];
+  quartosDisponiveisHoje: number;
+  reservasComConflito: ReservaComConflito[];
 }

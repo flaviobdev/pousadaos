@@ -4,6 +4,7 @@ import type {
   BloqueioExterno,
   CanalReserva,
   CategoriaQuarto,
+  CicloCobranca,
   ConectarWhatsappResponse,
   ConflitoReserva,
   FormaPagamentoSinal,
@@ -11,7 +12,9 @@ import type {
   OrigemBloqueio,
   PagamentoPendente,
   PaginatedResponse,
+  PainelHoje,
   Pousada,
+  PlanoInfo,
   Quarto,
   RelatorioFinanceiro,
   Reserva,
@@ -83,6 +86,10 @@ function mapReserva<T extends ReservaApi>(reserva: T): Omit<T, "checkIn" | "chec
     checkIn: reserva.checkIn.slice(0, 10),
     checkOut: reserva.checkOut.slice(0, 10),
   };
+}
+
+export async function getPainelHoje(): Promise<PainelHoje> {
+  return apiFetch<PainelHoje>("/api/painel/hoje");
 }
 
 export async function getQuartos(token?: string | null): Promise<Quarto[]> {
@@ -168,6 +175,11 @@ export async function getReservas(
   return { ...resposta, data: resposta.data.map(mapReserva) };
 }
 
+export async function getReserva(id: string): Promise<Reserva> {
+  const reserva = await apiFetch<ReservaApi>(`/api/reservas/${id}`);
+  return mapReserva(reserva);
+}
+
 export interface CreateReservaInput {
   quartoId: string;
   hospedeId: string;
@@ -217,23 +229,31 @@ export interface ConfirmarPagamentoSinalInput {
   comprovanteUrl?: string;
 }
 
-export async function confirmarPagamentoSinal(id: string, input: ConfirmarPagamentoSinalInput): Promise<Reserva> {
-  const reserva = await apiFetch<ReservaApi>(`/api/reservas/${id}/sinal/confirmar-pagamento`, {
-    method: "PATCH",
-    body: JSON.stringify(input),
-  });
-  return mapReserva(reserva);
+export interface ConfirmacaoPagamento {
+  reserva: Reserva;
+  aviso?: string;
+}
+
+export async function confirmarPagamentoSinal(
+  id: string,
+  input: ConfirmarPagamentoSinalInput,
+): Promise<ConfirmacaoPagamento> {
+  const resposta = await apiFetch<{ reserva: ReservaApi; aviso?: string }>(
+    `/api/reservas/${id}/sinal/confirmar-pagamento`,
+    { method: "PATCH", body: JSON.stringify(input) },
+  );
+  return { reserva: mapReserva(resposta.reserva), aviso: resposta.aviso };
 }
 
 export async function confirmarPagamentoRestante(
   id: string,
   input: { formaPagamento: FormaPagamentoSinal },
-): Promise<Reserva> {
-  const reserva = await apiFetch<ReservaApi>(`/api/reservas/${id}/restante/confirmar-pagamento`, {
-    method: "PATCH",
-    body: JSON.stringify(input),
-  });
-  return mapReserva(reserva);
+): Promise<ConfirmacaoPagamento> {
+  const resposta = await apiFetch<{ reserva: ReservaApi; aviso?: string }>(
+    `/api/reservas/${id}/restante/confirmar-pagamento`,
+    { method: "PATCH", body: JSON.stringify(input) },
+  );
+  return { reserva: mapReserva(resposta.reserva), aviso: resposta.aviso };
 }
 
 export async function getSinaisPendentes(): Promise<SinalPendente[]> {
@@ -242,6 +262,63 @@ export async function getSinaisPendentes(): Promise<SinalPendente[]> {
 
 export async function cobrarSinalWhatsapp(id: string): Promise<{ enviado: boolean }> {
   return apiFetch<{ enviado: boolean }>(`/api/reservas/${id}/sinal/cobrar`, { method: "POST" });
+}
+
+// Upload via XMLHttpRequest (não fetch) porque é a única API com evento de progresso de envio
+// (xhr.upload.onprogress) — necessário pra mostrar a barra de progresso durante o upload.
+function uploadComArquivo(path: string, arquivo: File, onProgresso?: (percentual: number) => void): Promise<ReservaApi> {
+  return new Promise((resolve, reject) => {
+    const token = getToken();
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE_URL}${path}`);
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+
+    xhr.upload.onprogress = (evento) => {
+      if (evento.lengthComputable) onProgresso?.(Math.round((evento.loaded / evento.total) * 100));
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(xhr.responseText ? JSON.parse(xhr.responseText) : undefined);
+        return;
+      }
+      const body = safeJsonParse(xhr.responseText);
+      reject(new ApiError(body?.message ?? xhr.statusText, xhr.status));
+    };
+    xhr.onerror = () => reject(new ApiError("Falha de conexão ao enviar o arquivo", 0));
+
+    const formData = new FormData();
+    formData.append("arquivo", arquivo);
+    xhr.send(formData);
+  });
+}
+
+export async function uploadComprovanteSinal(
+  id: string,
+  arquivo: File,
+  onProgresso?: (percentual: number) => void,
+): Promise<Reserva> {
+  const reserva = await uploadComArquivo(`/api/reservas/${id}/sinal/comprovante`, arquivo, onProgresso);
+  return mapReserva(reserva);
+}
+
+export async function uploadComprovanteRestante(
+  id: string,
+  arquivo: File,
+  onProgresso?: (percentual: number) => void,
+): Promise<Reserva> {
+  const reserva = await uploadComArquivo(`/api/reservas/${id}/restante/comprovante`, arquivo, onProgresso);
+  return mapReserva(reserva);
+}
+
+export async function removerComprovanteSinal(id: string): Promise<Reserva> {
+  const reserva = await apiFetch<ReservaApi>(`/api/reservas/${id}/sinal/comprovante`, { method: "DELETE" });
+  return mapReserva(reserva);
+}
+
+export async function removerComprovanteRestante(id: string): Promise<Reserva> {
+  const reserva = await apiFetch<ReservaApi>(`/api/reservas/${id}/restante/comprovante`, { method: "DELETE" });
+  return mapReserva(reserva);
 }
 
 export interface BloqueioExternoInput {
@@ -288,8 +365,8 @@ export async function deleteBloqueioExterno(id: string): Promise<void> {
   await apiFetch(`/api/bloqueios-externos/${id}`, { method: "DELETE" });
 }
 
-export async function getUsuarios(): Promise<Usuario[]> {
-  return apiFetch<Usuario[]>("/api/usuarios");
+export async function getUsuarios(params?: PaginacaoParams): Promise<PaginatedResponse<Usuario>> {
+  return apiFetch<PaginatedResponse<Usuario>>(`/api/usuarios${paraQueryString(params)}`);
 }
 
 export interface CreateUsuarioInput {
@@ -363,6 +440,17 @@ export async function updateWhatsapp(input: UpdateWhatsappInput): Promise<Pousad
   return apiFetch<Pousada>("/api/pousadas/me/whatsapp", {
     method: "PUT",
     body: JSON.stringify(input),
+  });
+}
+
+export async function getPlano(): Promise<PlanoInfo> {
+  return apiFetch<PlanoInfo>("/api/pousadas/me/plano");
+}
+
+export async function updatePlano(cicloCobranca: CicloCobranca): Promise<PlanoInfo> {
+  return apiFetch<PlanoInfo>("/api/pousadas/me/plano", {
+    method: "PATCH",
+    body: JSON.stringify({ cicloCobranca }),
   });
 }
 

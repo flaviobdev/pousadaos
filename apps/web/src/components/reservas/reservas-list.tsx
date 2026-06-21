@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Pagination } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 import { formatarDataNumerica, formatarMoeda } from "@/lib/mock-data";
 import { ReservaDetalheDialog } from "./reserva-detalhe-dialog";
@@ -45,6 +46,8 @@ const filtrosStatus: { value: StatusReserva | "todas"; label: string }[] = [
   { value: "cancelada", label: "Canceladas" },
 ];
 
+const LIMITE_POR_PAGINA = 10;
+
 export function ReservasList({
   quartos,
   reservas,
@@ -61,6 +64,8 @@ export function ReservasList({
   const [busca, setBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState<StatusReserva | "todas">("todas");
   const [reservaSelecionada, setReservaSelecionada] = useState<Reserva | undefined>();
+  const [pagina, setPagina] = useState(1);
+  const [filtrosAnteriores, setFiltrosAnteriores] = useState({ busca, filtroStatus });
 
   const lista = useMemo(() => {
     const buscaNormalizada = busca.trim().toLowerCase();
@@ -76,6 +81,16 @@ export function ReservasList({
       })
       .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
   }, [reservas, quartos, busca, filtroStatus]);
+
+  if (filtrosAnteriores.busca !== busca || filtrosAnteriores.filtroStatus !== filtroStatus) {
+    setFiltrosAnteriores({ busca, filtroStatus });
+    setPagina(1);
+  }
+
+  const listaPaginada = useMemo(
+    () => lista.slice((pagina - 1) * LIMITE_POR_PAGINA, pagina * LIMITE_POR_PAGINA),
+    [lista, pagina],
+  );
 
   return (
     <div className="rounded-2xl border border-border/70 bg-card">
@@ -126,7 +141,7 @@ export function ReservasList({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {lista.map((reserva) => {
+            {listaPaginada.map((reserva) => {
               const quarto = quartos.find((q) => q.id === reserva.quartoId);
               return (
                 <TableRow
@@ -157,6 +172,8 @@ export function ReservasList({
           </TableBody>
         </Table>
       )}
+
+      <Pagination page={pagina} total={lista.length} limit={LIMITE_POR_PAGINA} onPageChange={setPagina} />
 
       <ReservaDetalheDialog
         open={Boolean(reservaSelecionada)}

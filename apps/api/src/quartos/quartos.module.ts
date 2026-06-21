@@ -7,5 +7,6 @@ import { PrismaModule } from "src/prisma/prisma.module";
   imports: [PrismaModule],
   controllers: [QuartosController],
   providers: [QuartosService],
+  exports: [QuartosService],
 })
 export class QuartosModule {}

@@ -32,12 +32,14 @@ function mapQuarto(quarto: QuartoModel): Quarto {
   };
 }
 
+const LIMITE_QUARTOS_PLANO = 12;
+
 @Injectable()
 export class QuartosService {
   constructor(private readonly prismaService: PrismaService) { }
 
-  async findAll(): Promise<Quarto[]> {
-    const quartos = await this.prismaService.quarto.findMany({ where: { ativo: true } });
+  async findAll(pousadaId: string): Promise<Quarto[]> {
+    const quartos = await this.prismaService.quarto.findMany({ where: { pousadaId, ativo: true } });
 
     return quartos.map(mapQuarto);
   }
@@ -62,6 +64,16 @@ export class QuartosService {
       throw new AppException("Não é possível criar um quarto já ocupado", HttpStatus.BAD_REQUEST);
     }
 
+    const quartosAtivos = await this.prismaService.quarto.count({
+      where: { pousadaId: quarto.pousadaId, ativo: true },
+    });
+
+    if (quartosAtivos >= LIMITE_QUARTOS_PLANO) {
+      throw new AppException(
+        `Seu plano permite até ${LIMITE_QUARTOS_PLANO} quartos. Fale com o suporte se precisar de mais.`,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
 
     const novoQuarto = await this.prismaService.quarto.create({
       data: {

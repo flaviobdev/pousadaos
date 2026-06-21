@@ -15,8 +15,8 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
     <nav className="flex flex-col gap-1">
       {itensVisiveis.map((item) => {
         const active =
-          item.href === "/reservas"
-            ? pathname === "/reservas"
+          item.href === "/app/reservas"
+            ? pathname === "/app/reservas"
             : pathname === item.href || pathname.startsWith(`${item.href}/`);
         const Icon = item.icon;
         return (

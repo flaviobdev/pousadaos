@@ -53,7 +53,7 @@ export function ReservasPageClient({
               <LockKeyhole />
               Bloquear data (canal externo)
             </Button>
-            <Button render={<Link href="/reservas/nova" />} nativeButton={false}>
+            <Button render={<Link href="/app/reservas/nova" />} nativeButton={false}>
               <CirclePlus />
               Nova reserva
             </Button>

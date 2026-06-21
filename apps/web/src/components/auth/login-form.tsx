@@ -60,7 +60,7 @@ export function LoginForm() {
 
     if (resultado.ok) {
       toast.success("Login realizado com sucesso!");
-      router.push("/dashboard");
+      router.push("/app/hoje");
       return;
     }
 

@@ -52,7 +52,7 @@ export function BloqueioDetalhesDialog({
       checkOut: bloqueio.dataFim.slice(0, 10),
     });
     onOpenChange(false);
-    router.push(`/reservas/nova?${query.toString()}`);
+    router.push(`/app/reservas/nova?${query.toString()}`);
   }
 
   return (

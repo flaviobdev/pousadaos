@@ -48,7 +48,13 @@ export function OccupancyChart({ dados }: { dados: { dia: string; taxa: number }
           <ChartTooltip
             content={<ChartTooltipContent formatter={(value) => [`${value}%`, "Ocupação"]} />}
           />
-          <Bar dataKey="taxa" fill="var(--color-taxa)" radius={[6, 6, 0, 0]} maxBarSize={28} />
+          <Bar
+            dataKey="taxa"
+            fill="var(--color-taxa)"
+            radius={[6, 6, 0, 0]}
+            maxBarSize={28}
+            background={{ fill: "var(--muted)", radius: 6 }}
+          />
         </BarChart>
       </ChartContainer>
     </div>

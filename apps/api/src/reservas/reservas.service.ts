@@ -12,6 +12,7 @@ import { BloqueiosExternosService } from "src/bloqueios-externos/bloqueios-exter
 import type { OrigemBloqueio } from "src/generated/prisma/enums";
 import { DefinirSinalDto } from "./dto/definir-sinal.dto";
 import { ConfirmarPagamentoDto } from "./dto/confirmar-pagamento.dto";
+import { CloudinaryService } from "src/cloudinary/cloudinary.service";
 
 export interface SinalReserva {
   valorSinal: number | null;
@@ -22,9 +23,15 @@ export interface SinalReserva {
   valorRestante: number | null;
   restantePago: boolean;
   dataPagamentoRestante: string | null;
+  comprovanteRestanteUrl: string | null;
   formaPagamentoSinal: string | null;
   formaPagamentoRestante: string | null;
   sinalVencido: boolean;
+}
+
+export interface ConfirmacaoPagamento {
+  reserva: ReservaComHospede;
+  aviso?: string;
 }
 
 export type ReservaComHospede = Reserva & { hospede: string; telefone: string } & SinalReserva;
@@ -141,6 +148,7 @@ function mapReserva(reserva: ReservaModel & { hospede: Hospede }): ReservaComHos
     valorRestante: reserva.valorRestante?.toNumber() ?? null,
     restantePago: reserva.restantePago,
     dataPagamentoRestante: reserva.dataPagamentoRestante?.toISOString() ?? null,
+    comprovanteRestanteUrl: reserva.comprovanteRestanteUrl ?? null,
     formaPagamentoSinal: reserva.formaPagamentoSinal ?? null,
     formaPagamentoRestante: reserva.formaPagamentoRestante ?? null,
     sinalVencido: calcularSinalVencido(reserva.prazoSinal, reserva.sinalPago),
@@ -153,6 +161,7 @@ export class ReservasService {
     private readonly prismaService: PrismaService,
     private readonly whatsappService: WhatsappService,
     private readonly bloqueiosExternosService: BloqueiosExternosService,
+    private readonly cloudinaryService: CloudinaryService,
   ) { }
 
   async findAll(pousadaId: string, paginationDto: PaginationDto): Promise<PaginatedResult<ReservaComHospede>> {
@@ -378,12 +387,16 @@ export class ReservasService {
     pousadaId: string,
     id: string,
     dto: ConfirmarPagamentoDto,
-  ): Promise<ReservaComHospede> {
+  ): Promise<ConfirmacaoPagamento> {
     const reserva = await this.buscarReservaComHospede(pousadaId, id);
 
     if (reserva.valorSinal === null) {
       throw new AppException("Defina o valor do sinal antes de confirmar o pagamento", HttpStatus.BAD_REQUEST);
     }
+
+    // dto.comprovanteUrl só sobrescreve se vier preenchido — senão preserva o comprovante já
+    // anexado via upload (POST .../sinal/comprovante), que não passa por aqui.
+    const comprovanteSinalUrl = dto.comprovanteUrl ?? reserva.comprovanteSinalUrl;
 
     const atualizada = await this.prismaService.reserva.update({
       where: { id },
@@ -391,25 +404,30 @@ export class ReservasService {
         sinalPago: true,
         dataPagamentoSinal: new Date(),
         formaPagamentoSinal: dto.formaPagamento,
-        comprovanteSinalUrl: dto.comprovanteUrl,
+        comprovanteSinalUrl,
         pagamento: derivarPagamento(true, reserva.restantePago),
       },
       include: { hospede: true },
     });
 
-    return mapReserva(atualizada);
+    return {
+      reserva: mapReserva(atualizada),
+      aviso: comprovanteSinalUrl ? undefined : "Pagamento confirmado sem comprovante anexado",
+    };
   }
 
   async confirmarPagamentoRestante(
     pousadaId: string,
     id: string,
     dto: ConfirmarPagamentoDto,
-  ): Promise<ReservaComHospede> {
+  ): Promise<ConfirmacaoPagamento> {
     const reserva = await this.buscarReservaComHospede(pousadaId, id);
 
     if (!reserva.sinalPago) {
       throw new AppException("Confirme o pagamento do sinal antes do restante", HttpStatus.BAD_REQUEST);
     }
+
+    const comprovanteRestanteUrl = dto.comprovanteUrl ?? reserva.comprovanteRestanteUrl;
 
     const atualizada = await this.prismaService.reserva.update({
       where: { id },
@@ -417,8 +435,97 @@ export class ReservasService {
         restantePago: true,
         dataPagamentoRestante: new Date(),
         formaPagamentoRestante: dto.formaPagamento,
+        comprovanteRestanteUrl,
         pagamento: derivarPagamento(true, true),
       },
+      include: { hospede: true },
+    });
+
+    return {
+      reserva: mapReserva(atualizada),
+      aviso: comprovanteRestanteUrl ? undefined : "Pagamento confirmado sem comprovante anexado",
+    };
+  }
+
+  async anexarComprovanteSinal(
+    pousadaId: string,
+    id: string,
+    arquivo: Express.Multer.File,
+  ): Promise<ReservaComHospede> {
+    const reserva = await this.buscarReservaComHospede(pousadaId, id);
+
+    if (reserva.comprovanteSinalPublicId) {
+      await this.cloudinaryService.deleteFile(reserva.comprovanteSinalPublicId);
+    }
+
+    const arquivoEnviado = await this.cloudinaryService.uploadFile(
+      arquivo.buffer,
+      `pousadaos/comprovantes/${pousadaId}`,
+    );
+
+    const atualizada = await this.prismaService.reserva.update({
+      where: { id },
+      data: { comprovanteSinalUrl: arquivoEnviado.url, comprovanteSinalPublicId: arquivoEnviado.publicId },
+      include: { hospede: true },
+    });
+
+    return mapReserva(atualizada);
+  }
+
+  async anexarComprovanteRestante(
+    pousadaId: string,
+    id: string,
+    arquivo: Express.Multer.File,
+  ): Promise<ReservaComHospede> {
+    const reserva = await this.buscarReservaComHospede(pousadaId, id);
+
+    if (reserva.comprovanteRestantePublicId) {
+      await this.cloudinaryService.deleteFile(reserva.comprovanteRestantePublicId);
+    }
+
+    const arquivoEnviado = await this.cloudinaryService.uploadFile(
+      arquivo.buffer,
+      `pousadaos/comprovantes/${pousadaId}`,
+    );
+
+    const atualizada = await this.prismaService.reserva.update({
+      where: { id },
+      data: {
+        comprovanteRestanteUrl: arquivoEnviado.url,
+        comprovanteRestantePublicId: arquivoEnviado.publicId,
+      },
+      include: { hospede: true },
+    });
+
+    return mapReserva(atualizada);
+  }
+
+  async removerComprovanteSinal(pousadaId: string, id: string): Promise<ReservaComHospede> {
+    const reserva = await this.buscarReservaComHospede(pousadaId, id);
+
+    if (reserva.comprovanteSinalPublicId) {
+      await this.cloudinaryService.deleteFile(reserva.comprovanteSinalPublicId);
+    }
+
+    const atualizada = await this.prismaService.reserva.update({
+      where: { id },
+      data: { comprovanteSinalUrl: null, comprovanteSinalPublicId: null },
+      include: { hospede: true },
+    });
+
+    return mapReserva(atualizada);
+  }
+
+  async removerComprovanteRestante(pousadaId: string, id: string): Promise<ReservaComHospede> {
+    const reserva = await this.buscarReservaComHospede(pousadaId, id);
+
+    if (reserva.comprovanteRestantePublicId) {
+      await this.cloudinaryService.deleteFile(reserva.comprovanteRestantePublicId);
+    }
+
+    const atualizada = await this.prismaService.reserva.update({
+      where: { id },
+      data: { comprovanteRestanteUrl: null, comprovanteRestantePublicId: null },
       include: { hospede: true },
     });
 

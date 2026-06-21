@@ -5,9 +5,9 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const abas = [
-  { href: "/configuracoes", label: "Dados da pousada" },
-  { href: "/configuracoes/whatsapp", label: "WhatsApp" },
-  { href: "/configuracoes/plano", label: "Plano e pagamento" },
+  { href: "/app/configuracoes", label: "Dados da pousada" },
+  { href: "/app/configuracoes/whatsapp", label: "WhatsApp" },
+  { href: "/app/configuracoes/plano", label: "Plano e pagamento" },
 ];
 
 export function ConfiguracoesTabs() {

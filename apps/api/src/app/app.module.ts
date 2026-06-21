@@ -12,6 +12,7 @@ import { FinanceiroModule } from "../financeiro/financeiro.module";
 import { WhatsappModule } from "../whatsapp/whatsapp.module";
 import { HospedesModule } from "../hospedes/hospedes.module";
 import { BloqueiosExternosModule } from "../bloqueios-externos/bloqueios-externos.module";
+import { PainelModule } from "../painel/painel.module";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 
@@ -27,6 +28,7 @@ import { RolesGuard } from "../common/guards/roles.guard";
     WhatsappModule,
     HospedesModule,
     BloqueiosExternosModule,
+    PainelModule,
   ],
   controllers: [AppController],
   providers: [

@@ -6,5 +6,6 @@ import { RelatorioExportacaoService } from "./relatorio-exportacao.service";
 @Module({
   controllers: [FinanceiroController],
   providers: [FinanceiroService, RelatorioExportacaoService],
+  exports: [FinanceiroService],
 })
 export class FinanceiroModule {}

@@ -19,7 +19,7 @@ export function SidebarFooter({
     onNavigate?.();
     clearSession();
     toast.info("Você saiu da sua conta.");
-    router.push("/login");
+    router.push("/app/login");
   }
 
   return (

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BellRing, Pencil } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -14,9 +15,11 @@ import {
 import { PagamentoStatusBadge } from "./pagamento-status-badge";
 import { MarcarPagoDialog } from "./marcar-pago-dialog";
 import { EditarValorDialog } from "./editar-valor-dialog";
+import { ReservaDetalheDialog } from "@/components/reservas/reserva-detalhe-dialog";
+import { ApiError, getReserva } from "@/lib/api";
 import { formatarDataDeReferencia, formatarMoedaDetalhada, hojeISO } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
-import type { PagamentoPendente } from "@/lib/types";
+import type { PagamentoPendente, Reserva } from "@/lib/types";
 
 function estaAtrasado(dataEntrada: string): boolean {
   // Comparação por data (string), não por instante — dataEntrada chega como meia-noite UTC e uma
@@ -34,6 +37,28 @@ export function PagamentosPendentesSection({
 }) {
   const [reservaParaPagar, setReservaParaPagar] = useState<PagamentoPendente | undefined>();
   const [reservaParaEditar, setReservaParaEditar] = useState<PagamentoPendente | undefined>();
+  const [reservaDetalhe, setReservaDetalhe] = useState<Reserva | undefined>();
+  const [abrindoId, setAbrindoId] = useState<string | undefined>();
+
+  // Reservas com sinal definido têm o fluxo completo (forma de pagamento + comprovante via
+  // Cloudinary) já implementado em Reservas — reaproveita o mesmo modal em vez de duplicar lógica
+  // de upload aqui. Só cai no modal simples (sem comprovante) quando a reserva nunca teve sinal
+  // definido, caso em que aquele fluxo nem se aplica.
+  async function abrirPagamento(pendente: PagamentoPendente) {
+    setAbrindoId(pendente.id);
+    try {
+      const reserva = await getReserva(pendente.id);
+      if (reserva.valorSinal !== null) {
+        setReservaDetalhe(reserva);
+      } else {
+        setReservaParaPagar(pendente);
+      }
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "Não foi possível abrir a reserva.");
+    } finally {
+      setAbrindoId(undefined);
+    }
+  }
 
   return (
     <div className="rounded-2xl border border-border/70 bg-card">
@@ -81,8 +106,14 @@ export function PagamentosPendentesSection({
                         <Pencil />
                         <span className="sr-only">Editar valor</span>
                       </Button>
-                      <Button type="button" variant="outline" size="sm" onClick={() => setReservaParaPagar(reserva)}>
-                        Marcar como pago
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={abrindoId === reserva.id}
+                        onClick={() => abrirPagamento(reserva)}
+                      >
+                        {abrindoId === reserva.id ? "Abrindo..." : "Marcar como pago"}
                       </Button>
                     </div>
                   </div>
@@ -138,9 +169,10 @@ export function PagamentosPendentesSection({
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => setReservaParaPagar(reserva)}
+                            disabled={abrindoId === reserva.id}
+                            onClick={() => abrirPagamento(reserva)}
                           >
-                            Marcar como pago
+                            {abrindoId === reserva.id ? "Abrindo..." : "Marcar como pago"}
                           </Button>
                         </div>
                       </TableCell>
@@ -164,6 +196,17 @@ export function PagamentosPendentesSection({
         onOpenChange={(open) => !open && setReservaParaEditar(undefined)}
         reserva={reservaParaEditar}
         onSalvo={onAtualizado}
+      />
+      <ReservaDetalheDialog
+        open={Boolean(reservaDetalhe)}
+        onOpenChange={(open) => !open && setReservaDetalhe(undefined)}
+        reserva={reservaDetalhe}
+        pousada={null}
+        whatsappStatus={null}
+        onAtualizado={(atualizada) => {
+          setReservaDetalhe(atualizada);
+          onAtualizado();
+        }}
       />
     </div>
   );

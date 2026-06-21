@@ -5,6 +5,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AppException } from "../common/exceptions/app.exception";
 import { UsuarioRole } from "../generated/prisma/enums";
 import type { Usuario } from "../generated/prisma/client";
+import { PaginationDto } from "../common/dto/pagination.dto";
+import type { PaginatedResult } from "../common/interfaces/paginated-result.interface";
 import { CreateUsuarioDto } from "./dto/create-usuario.dto";
 import { UpdateUsuarioDto } from "./dto/update-usuario.dto";
 import { ResetSenhaDto } from "./dto/reset-senha.dto";
@@ -30,12 +32,22 @@ const SALT_ROUNDS = 10;
 export class UsuariosService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(pousadaId: string): Promise<UsuarioSemSenha[]> {
-    const usuarios = await this.prisma.usuario.findMany({
-      where: { pousadaId },
-      orderBy: { createdAt: "asc" },
-    });
-    return usuarios.map(semSenha);
+  async findAll(
+    pousadaId: string,
+    paginationDto: PaginationDto,
+  ): Promise<PaginatedResult<UsuarioSemSenha>> {
+    const { limit = 10, offset = 0 } = paginationDto;
+    const where = { pousadaId };
+    const [usuarios, total] = await Promise.all([
+      this.prisma.usuario.findMany({
+        where,
+        take: limit,
+        skip: offset,
+        orderBy: { createdAt: "asc" },
+      }),
+      this.prisma.usuario.count({ where }),
+    ]);
+    return { data: usuarios.map(semSenha), total, limit, offset };
   }
 
   async findById(pousadaId: string, id: string): Promise<UsuarioSemSenha> {

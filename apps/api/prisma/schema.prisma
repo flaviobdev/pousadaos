@@ -73,6 +73,11 @@ enum PousadaStatus {
   SUSPENSA
 }
 
+enum CicloCobranca {
+  MENSAL
+  ANUAL
+}
+
 enum OrigemBloqueio {
   BOOKING
   AIRBNB
@@ -93,9 +98,10 @@ model Pousada {
   endereco String
 
   whatsappNumero String?
-  whatsappAtivo  Boolean       @default(false)
-  plano          PlanoSaas     @default(UNICO)
-  status         PousadaStatus @default(ATIVA)
+  whatsappAtivo  Boolean        @default(false)
+  plano          PlanoSaas      @default(UNICO)
+  status         PousadaStatus  @default(ATIVA)
+  cicloCobranca  CicloCobranca  @default(MENSAL)
 
   chavePix          String?
   nomeFavorecidoPix String?
@@ -185,14 +191,17 @@ model Reserva {
   historicoValor Json?
   observacoes    String?
 
-  valorSinal            Decimal?  @db.Decimal(10, 2)
-  sinalPago             Boolean   @default(false)
-  dataPagamentoSinal    DateTime?
-  comprovanteSinalUrl   String?
-  prazoSinal            DateTime?
-  valorRestante         Decimal?  @db.Decimal(10, 2)
-  restantePago          Boolean   @default(false)
-  dataPagamentoRestante DateTime?
+  valorSinal              Decimal?  @db.Decimal(10, 2)
+  sinalPago               Boolean   @default(false)
+  dataPagamentoSinal      DateTime?
+  comprovanteSinalUrl     String?
+  comprovanteSinalPublicId String?
+  prazoSinal              DateTime?
+  valorRestante           Decimal?  @db.Decimal(10, 2)
+  restantePago            Boolean   @default(false)
+  dataPagamentoRestante   DateTime?
+  comprovanteRestanteUrl     String?
+  comprovanteRestantePublicId String?
   formaPagamentoSinal    String?
   formaPagamentoRestante String?
 

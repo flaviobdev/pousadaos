@@ -19,8 +19,8 @@ export function StatCard({
   tone?: "default" | "primary" | "warm" | "success" | "pending";
 }) {
   return (
-    <div className="rounded-2xl border border-border/70 bg-card px-5 py-5 shadow-[0_1px_2px_oklch(0.255_0.029_50/0.04)]">
-      <div className="flex items-center gap-2.5 text-muted-foreground">
+    <div className="min-w-0 rounded-2xl border border-border/70 bg-card px-5 py-5 shadow-[0_1px_2px_oklch(0.255_0.029_50/0.04)]">
+      <div className="flex min-w-0 items-center gap-2.5 text-muted-foreground">
         <span
           className={cn(
             "flex size-8 shrink-0 items-center justify-center rounded-lg",
@@ -33,9 +33,9 @@ export function StatCard({
         >
           <Icon className="size-4" />
         </span>
-        <span className="text-sm font-medium">{label}</span>
+        <span className="truncate text-sm font-medium">{label}</span>
       </div>
-      <p className="mt-3 font-heading text-3xl font-medium tracking-tight text-foreground">
+      <p className="mt-3 font-heading text-3xl font-semibold tracking-tight text-foreground">
         {value}
       </p>
       {trend !== undefined && (

@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { LayoutDashboard, CalendarRange, BedDouble, CirclePlus, Contact, Settings, Users, Wallet } from "lucide-react";
+import { CalendarCheck, LayoutDashboard, CalendarRange, BedDouble, CirclePlus, Contact, Settings, Users, Wallet } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -9,12 +9,13 @@ export interface NavItem {
 }
 
 export const navItems: NavItem[] = [
-  { href: "/dashboard", label: "Painel", icon: LayoutDashboard },
-  { href: "/reservas", label: "Reservas", icon: CalendarRange },
-  { href: "/reservas/nova", label: "Nova reserva", icon: CirclePlus },
-  { href: "/quartos", label: "Quartos", icon: BedDouble },
-  { href: "/hospedes", label: "Hóspedes", icon: Contact },
-  { href: "/financeiro", label: "Financeiro", icon: Wallet, somenteAdmin: true },
-  { href: "/usuarios", label: "Usuários", icon: Users, somenteAdmin: true },
-  { href: "/configuracoes", label: "Configurações", icon: Settings, somenteAdmin: true },
+  { href: "/app/hoje", label: "Hoje", icon: CalendarCheck },
+  { href: "/app/painel", label: "Painel", icon: LayoutDashboard },
+  { href: "/app/reservas", label: "Reservas", icon: CalendarRange },
+  { href: "/app/reservas/nova", label: "Nova reserva", icon: CirclePlus },
+  { href: "/app/quartos", label: "Quartos", icon: BedDouble },
+  { href: "/app/hospedes", label: "Hóspedes", icon: Contact },
+  { href: "/app/financeiro", label: "Financeiro", icon: Wallet, somenteAdmin: true },
+  { href: "/app/usuarios", label: "Usuários", icon: Users, somenteAdmin: true },
+  { href: "/app/configuracoes", label: "Configurações", icon: Settings, somenteAdmin: true },
 ];

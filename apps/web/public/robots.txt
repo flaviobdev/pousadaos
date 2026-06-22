@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /painel-interno/
+
+Sitemap: https://pousadaos.com.br/sitemap.xml

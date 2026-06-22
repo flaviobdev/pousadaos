@@ -13,14 +13,55 @@ const workSans = Work_Sans({
   subsets: ["latin"],
 });
 
+const TITULO_PADRAO = "PousadaOS — Gestão de pousadas simples e eficiente";
+const DESCRICAO_PADRAO =
+  "Sistema completo para pousadas pequenas: reservas, controle de sinal, WhatsApp integrado e preço automático de alta e baixa temporada. Teste grátis por 30 dias.";
+
 export const metadata: Metadata = {
-  title: "PousadaOS — Gestão de pousadas simples e eficiente",
-  description: "Gestão simples para pousadas que querem crescer.",
+  metadataBase: new URL("https://pousadaos.com.br"),
+  title: {
+    default: TITULO_PADRAO,
+    template: "%s | PousadaOS",
+  },
+  description: DESCRICAO_PADRAO,
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "PousadaOS",
+  },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    url: "https://pousadaos.com.br",
+    siteName: "PousadaOS",
+    title: TITULO_PADRAO,
+    description: DESCRICAO_PADRAO,
+    images: [
+      {
+        url: "/icons/icon-512.png",
+        width: 512,
+        height: 512,
+        alt: "PousadaOS — Sistema de gestão para pousadas",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITULO_PADRAO,
+    description: DESCRICAO_PADRAO,
+    images: ["/icons/icon-512.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+    },
+  },
+  alternates: {
+    canonical: "https://pousadaos.com.br",
   },
 };
 

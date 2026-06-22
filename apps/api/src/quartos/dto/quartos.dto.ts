@@ -1,4 +1,4 @@
-import { IsArray, IsEnum, IsNotEmpty, IsNumber, IsString, Min } from 'class-validator';
+import { IsArray, IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 import { TipoQuarto } from '../../generated/prisma/client';
 import { StatusQuarto } from '../../generated/prisma/client';
 
@@ -24,6 +24,10 @@ export class QuartosDto {
     @IsEnum(StatusQuarto)
     @IsNotEmpty()
     status!: StatusQuarto;
+
+    @IsNumber()
+    @IsOptional()
+    precoAltaTemporada?: number | null;
 
     @IsArray()
     @IsString({ each: true })

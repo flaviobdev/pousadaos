@@ -36,6 +36,7 @@ const filtros: { value: StatusQuarto | "todos"; label: string }[] = [
 export default function QuartosPage() {
   const usuario = useSessionUsuario();
   const podeGerenciar = usuario?.role === "ADMIN";
+  const podeAlterarStatus = usuario?.role === "ADMIN" || usuario?.role === "RECEPCIONISTA";
 
   const [quartos, setQuartos] = useState<Quarto[]>([]);
   const [reservas, setReservas] = useState<Reserva[]>([]);
@@ -164,7 +165,7 @@ export default function QuartosPage() {
             <TabsTrigger
               key={f.value}
               value={f.value}
-              className="rounded-full border border-border/70 bg-card px-3.5 py-1.5 data-active:border-transparent data-active:bg-primary data-active:text-primary-foreground"
+              className="flex-none rounded-full border border-border/70 bg-card px-3.5 py-1.5 data-active:border-transparent data-active:bg-primary data-active:text-primary-foreground"
             >
               {f.label}
             </TabsTrigger>
@@ -185,6 +186,7 @@ export default function QuartosPage() {
               reservaAtual={encontrarReservaAtual(reservas, quarto.id)}
               bloqueioAtivo={bloqueiosAtivos.find((b) => b.quartoId === quarto.id)}
               podeGerenciar={podeGerenciar}
+              podeAlterarStatus={podeAlterarStatus}
               onEditar={abrirEdicao}
               onExcluir={setQuartoParaExcluir}
               onAlterarStatus={solicitarAlteracaoStatus}

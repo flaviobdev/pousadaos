@@ -27,6 +27,10 @@ import type {
   StatusPagamento,
   StatusPagamentoFinanceiro,
   StatusQuarto,
+  Temporada,
+  TemporadaDetectada,
+  TipoTemporada,
+  PrecoEstimado,
   Usuario,
 } from "./types";
 
@@ -116,6 +120,8 @@ export interface QuartoInput {
   categoria: CategoriaQuarto;
   capacidade: number;
   diaria: number;
+  // null limpa o preço de alta temporada (volta a usar o da baixa); ausente = não muda.
+  precoAltaTemporada?: number | null;
   status: StatusQuarto;
   comodidades: string[];
   pousadaId: string;
@@ -127,6 +133,7 @@ function paraApiQuarto(input: Partial<QuartoInput>) {
   if (input.categoria !== undefined) body.categoria = CATEGORIA_PARA_API[input.categoria];
   if (input.capacidade !== undefined) body.capacidade = input.capacidade;
   if (input.diaria !== undefined) body.diaria = input.diaria;
+  if ("precoAltaTemporada" in input) body.precoAltaTemporada = input.precoAltaTemporada;
   if (input.status !== undefined) body.status = STATUS_PARA_API[input.status];
   if (input.comodidades !== undefined) body.comodidades = input.comodidades;
   if (input.pousadaId !== undefined) body.pousadaId = input.pousadaId;
@@ -189,15 +196,24 @@ export interface CreateReservaInput {
   numHospedes: number;
   checkIn: string;
   checkOut: string;
-  valorTotal: number;
+  // Vazio/ausente = backend calcula pela tarifa de temporada vigente (ver getPrecoEstimado).
+  valorTotal?: number;
   statusPagamento: StatusPagamento;
   status: "confirmada";
   canal: CanalReserva;
   observacoes?: string;
 }
 
-export async function createReserva(input: CreateReservaInput): Promise<Reserva & { aviso?: AvisoOverbooking }> {
-  const reserva = await apiFetch<ReservaApi & { aviso?: AvisoOverbooking }>("/api/reservas", {
+export interface ReservaCriada extends Reserva {
+  aviso?: AvisoOverbooking;
+  precoCalculado?: number;
+  temporada?: TemporadaDetectada;
+}
+
+export async function createReserva(input: CreateReservaInput): Promise<ReservaCriada> {
+  const reserva = await apiFetch<
+    ReservaApi & { aviso?: AvisoOverbooking; precoCalculado?: number; temporada?: TemporadaDetectada }
+  >("/api/reservas", {
     method: "POST",
     body: JSON.stringify(input),
   });
@@ -395,6 +411,47 @@ function paraAuditoriaQueryString(filtros?: AuditoriaFiltros): string {
 
 export async function getAuditoria(filtros?: AuditoriaFiltros): Promise<PaginatedResponse<LogAuditoria>> {
   return apiFetch<PaginatedResponse<LogAuditoria>>(`/api/auditoria${paraAuditoriaQueryString(filtros)}`);
+}
+
+export interface TemporadaInput {
+  nome: string;
+  tipo: TipoTemporada;
+  dataInicio: string;
+  dataFim: string;
+}
+
+export async function getTemporadas(): Promise<Temporada[]> {
+  return apiFetch<Temporada[]>("/api/temporadas");
+}
+
+export async function criarTemporada(input: TemporadaInput): Promise<Temporada> {
+  return apiFetch<Temporada>("/api/temporadas", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function atualizarTemporada(
+  id: string,
+  input: Partial<TemporadaInput> & { ativa?: boolean },
+): Promise<Temporada> {
+  return apiFetch<Temporada>(`/api/temporadas/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function removerTemporada(id: string): Promise<void> {
+  return apiFetch<void>(`/api/temporadas/${id}`, { method: "DELETE" });
+}
+
+export async function getPrecoEstimado(
+  quartoId: string,
+  dataInicio: string,
+  dataFim: string,
+): Promise<PrecoEstimado> {
+  const query = new URLSearchParams({ quartoId, dataInicio, dataFim });
+  return apiFetch<PrecoEstimado>(`/api/reservas/preco-estimado?${query.toString()}`);
 }
 
 export interface CreateUsuarioInput {

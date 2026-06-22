@@ -19,8 +19,12 @@ export class CreateReservaDto {
   @IsIn(["pago", "parcial", "pendente"])
   statusPagamento!: "pago" | "parcial" | "pendente";
 
+  // Opcional: vazio/ausente significa "calcular pela tarifa de temporada vigente" (ver
+  // ReservasService#create + TemporadasService#getPrecoParaDatas). Se vier um valor > 0, o
+  // backend respeita exatamente o que foi enviado (recepção/admin pode dar desconto).
   @IsNumber()
-  valorTotal!: number;
+  @IsOptional()
+  valorTotal?: number;
 
   @IsString()
   @IsOptional()

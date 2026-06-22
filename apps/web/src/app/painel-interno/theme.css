@@ -1,0 +1,72 @@
+/* Identidade visual do painel interno (operação da plataforma) — deliberadamente isolada da
+   identidade "praia" do produto (sem Fraunces, sem turquesa/terracota). Paleta fixa, sem
+   alternância clara/escura: um console de operações não precisa de tema, precisa de consistência.
+   Sobrescreve só as variáveis que os componentes shadcn já consomem (ver @theme inline em
+   globals.css) — nenhuma mudança ali, só uma cascata de valores diferentes aqui dentro. */
+
+.painel-interno {
+  /* Grafite frio — não é "dark mode" do produto, é a cor base deste console */
+  --background: oklch(0.17 0.01 250);
+  --foreground: oklch(0.93 0.006 250);
+
+  --card: oklch(0.22 0.012 250);
+  --card-foreground: oklch(0.93 0.006 250);
+
+  --popover: oklch(0.22 0.012 250);
+  --popover-foreground: oklch(0.93 0.006 250);
+
+  /* Âmbar de sinal — único accent, reservado pra ação primária e pro estado "suspensa" */
+  --primary: oklch(0.78 0.15 70);
+  --primary-foreground: oklch(0.18 0.02 70);
+
+  --secondary: oklch(0.27 0.014 250);
+  --secondary-foreground: oklch(0.85 0.01 250);
+
+  --muted: oklch(0.25 0.012 250);
+  --muted-foreground: oklch(0.66 0.012 250);
+
+  --accent: oklch(0.27 0.014 250);
+  --accent-foreground: oklch(0.93 0.006 250);
+
+  --destructive: oklch(0.62 0.18 25);
+  --destructive-foreground: oklch(0.97 0.01 25);
+
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.78 0.15 70);
+
+  /* Taxonomia de status da pousada cliente — ativa, suspensa (=âmbar de sinal), cancelada (apagada) */
+  --pi-status-ativa: oklch(0.7 0.12 155);
+  --pi-status-ativa-foreground: oklch(0.18 0.03 155);
+  --pi-status-suspensa: oklch(0.78 0.15 70);
+  --pi-status-suspensa-foreground: oklch(0.18 0.02 70);
+  --pi-status-cancelada: oklch(0.55 0.01 250);
+  --pi-status-cancelada-foreground: oklch(0.95 0.004 250);
+
+  /* Reaproveita a variável `--font-mono` que o tema do produto já wireia em @theme inline
+     (globals.css) — só troca pra onde ela apunta, então a utility `font-mono` do Tailwind já
+     funciona aqui sem nenhuma classe arbitrária. */
+  --font-mono: var(--font-painel-interno-mono);
+
+  /* body (em @layer base, em globals.css) pinta um glow ambiente com essas variáveis — sem
+     isso, o brilho turquesa/terracota do produto vazaria atrás do console escuro. */
+  --glow-1: transparent;
+  --glow-2: transparent;
+}
+
+/* A classe fica em <html> (ver layout.tsx) pra cobrir também o que sai em portal (Dialog,
+   Tooltip) — sem isso, o body já tem bg-background/text-foreground herdados, então não precisa
+   repetir aqui; só garantimos a altura mínima da página. */
+.painel-interno body {
+  min-height: 100vh;
+}
+
+/* globals.css aplica a serifa (Fraunces) em h1-h4 globalmente — ausência deliberada aqui, então
+   desfaz isso e volta pra sans (a mesma usada no corpo, sem peso extra de carregar mais uma fonte). */
+.painel-interno h1,
+.painel-interno h2,
+.painel-interno h3,
+.painel-interno h4 {
+  font-family: var(--font-sans);
+  letter-spacing: normal;
+}

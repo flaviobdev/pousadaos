@@ -12,6 +12,7 @@ datasource db {
 enum UsuarioRole {
   ADMIN
   RECEPCIONISTA
+  SUPER_ADMIN
 }
 
 enum TipoQuarto {
@@ -69,8 +70,8 @@ enum MetodoPagamento {
 
 enum PousadaStatus {
   ATIVA
-  INATIVA
   SUSPENSA
+  CANCELADA
 }
 
 enum CicloCobranca {
@@ -84,6 +85,11 @@ enum OrigemBloqueio {
   OUTRO_CANAL
   MANUTENCAO
   USO_PROPRIO
+}
+
+enum TipoTemporada {
+  ALTA
+  BAIXA
 }
 
 model Pousada {
@@ -116,6 +122,7 @@ model Pousada {
   pagamentos        Pagamentos[]
   bloqueiosExternos BloqueioExterno[]
   logsAuditoria     LogAuditoria[]
+  temporadas        Temporada[]
 
   @@map("pousadas")
 }
@@ -130,25 +137,26 @@ model Usuario {
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
-  pousadaId String
-  pousada   Pousada @relation(fields: [pousadaId], references: [id])
+  pousadaId String?
+  pousada   Pousada? @relation(fields: [pousadaId], references: [id])
 
   @@unique([pousadaId, email])
   @@map("usuarios")
 }
 
 model Quarto {
-  id            String       @id @default(uuid())
-  nome          String
-  descricao     String?
-  tipo          TipoQuarto
-  capacidade    Int
-  precoPorNoite Decimal      @db.Decimal(10, 2)
-  status        StatusQuarto @default(LIVRE)
-  amenidades    Json
-  ativo         Boolean      @default(true)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  id                  String       @id @default(uuid())
+  nome                String
+  descricao           String?
+  tipo                TipoQuarto
+  capacidade          Int
+  precoBaixaTemporada Decimal      @db.Decimal(10, 2)
+  precoAltaTemporada  Decimal?     @db.Decimal(10, 2)
+  status              StatusQuarto @default(LIVRE)
+  amenidades          Json
+  ativo               Boolean      @default(true)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
 
   pousadaId String
   pousada   Pousada @relation(fields: [pousadaId], references: [id])
@@ -278,4 +286,20 @@ model BloqueioExterno {
   @@index([pousadaId])
   @@index([quartoId])
   @@map("bloqueios_externos")
+}
+
+model Temporada {
+  id         String        @id @default(uuid())
+  pousadaId  String
+  nome       String
+  tipo       TipoTemporada
+  dataInicio DateTime
+  dataFim    DateTime
+  ativa      Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+
+  pousada Pousada @relation(fields: [pousadaId], references: [id])
+
+  @@index([pousadaId])
+  @@map("temporadas")
 }

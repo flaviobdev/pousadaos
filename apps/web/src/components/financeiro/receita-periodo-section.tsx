@@ -102,8 +102,8 @@ export function ReceitaPeriodoSection({
             const percentual = totalCanal > 0 ? (item.valor / totalCanal) * 100 : 0;
             return (
               <li key={item.canal} className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-foreground">{rotuloCanal[item.canal] ?? item.canal}</span>
-                <span className="flex items-center gap-3">
+                <span className="truncate text-foreground">{rotuloCanal[item.canal] ?? item.canal}</span>
+                <span className="flex shrink-0 items-center gap-3">
                   <span className="font-mono text-sm tabular-nums text-foreground">
                     {formatarMoedaDetalhada(item.valor)}
                   </span>

@@ -26,7 +26,8 @@ function mapQuarto(quarto: QuartoModel): Quarto {
     nome: quarto.nome,
     categoria: CATEGORIA_QUARTO[quarto.tipo],
     capacidade: quarto.capacidade,
-    diaria: quarto.precoPorNoite.toNumber(),
+    diaria: quarto.precoBaixaTemporada.toNumber(),
+    precoAltaTemporada: quarto.precoAltaTemporada?.toNumber(),
     status: STATUS_QUARTO[quarto.status],
     comodidades: Array.isArray(quarto.amenidades) ? (quarto.amenidades as string[]) : [],
   };
@@ -80,7 +81,8 @@ export class QuartosService {
         nome: quarto.nome,
         tipo: quarto.categoria,
         capacidade: quarto.capacidade,
-        precoPorNoite: quarto.diaria,
+        precoBaixaTemporada: quarto.diaria,
+        precoAltaTemporada: quarto.precoAltaTemporada ?? undefined,
         status: quarto.status,
         amenidades: quarto.comodidades,
         pousadaId: quarto.pousadaId,
@@ -103,7 +105,15 @@ export class QuartosService {
         nome: quarto.nome ?? quartoExistente.nome,
         tipo: quarto.categoria ?? quartoExistente.tipo,
         capacidade: quarto.capacidade ?? quartoExistente.capacidade,
-        precoPorNoite: quarto.diaria ? new Prisma.Decimal(quarto.diaria) : quartoExistente.precoPorNoite,
+        precoBaixaTemporada: quarto.diaria ? new Prisma.Decimal(quarto.diaria) : quartoExistente.precoBaixaTemporada,
+        // precoAltaTemporada: ausente no body = não muda; null explícito = limpa (volta a usar a
+        // baixa pra qualquer data); número = define.
+        precoAltaTemporada:
+          quarto.precoAltaTemporada === undefined
+            ? quartoExistente.precoAltaTemporada
+            : quarto.precoAltaTemporada === null
+              ? null
+              : new Prisma.Decimal(quarto.precoAltaTemporada),
         status: quarto.status ?? quartoExistente.status,
         amenidades: quarto.comodidades ?? (quartoExistente.amenidades as string[]),
       },

@@ -45,13 +45,16 @@ export class QuartosController {
   }
 
   @Put(":id")
-  @Roles(UsuarioRole.ADMIN)
+  @Roles(UsuarioRole.ADMIN, UsuarioRole.RECEPCIONISTA)
   async update(
     @CurrentUser() usuarioLogado: JwtPayload,
     @Param("id") id: string,
     @Body() quarto: Partial<QuartosDto>,
   ): Promise<Quarto> {
-    const resultado = await this.quartosService.update(id, quarto);
+    // Recepcionista só pode alterar o status do quarto (ex: marcar como limpo), não os demais dados
+    const dadosAtualizacao =
+      usuarioLogado.role === UsuarioRole.RECEPCIONISTA ? { status: quarto.status } : quarto;
+    const resultado = await this.quartosService.update(id, dadosAtualizacao);
     await this.auditoriaService.registrar({
       pousadaId: usuarioLogado.pousadaId,
       usuarioId: usuarioLogado.sub,

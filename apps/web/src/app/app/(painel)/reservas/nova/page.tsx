@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CirclePlus, TriangleAlert } from "lucide-react";
+import { CirclePlus, Sun, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -19,14 +19,24 @@ import {
 import { HospedeFormDialog } from "@/components/hospedes/hospede-form-dialog";
 import { origemInfo } from "@/components/bloqueios/origem-info";
 import { Switch } from "@/components/ui/switch";
-import { hojeISO, addDias, dataDeHoje, paraISO, diasEntre, formatarDataCurta, formatarMoeda } from "@/lib/mock-data";
-import type { CanalReserva, ConflitoReserva, Hospede, Quarto, Reserva, StatusPagamento } from "@/lib/types";
+import {
+  hojeISO,
+  addDias,
+  dataDeHoje,
+  paraISO,
+  diasEntre,
+  formatarDataCurta,
+  formatarMoeda,
+  formatarMoedaDetalhada,
+} from "@/lib/mock-data";
+import type { CanalReserva, ConflitoReserva, Hospede, PrecoEstimado, Quarto, Reserva, StatusPagamento } from "@/lib/types";
 import {
   ApiError,
   checarConflitoReserva,
   createReserva,
   definirSinalReserva,
   getHospedes,
+  getPrecoEstimado,
   getQuartos,
   getReservas,
 } from "@/lib/api";
@@ -98,6 +108,7 @@ function NovaReservaForm() {
   const [prazoSinal, setPrazoSinal] = useState("");
   const [erro, setErro] = useState("");
   const [conflitoExterno, setConflitoExterno] = useState<{ chave: string; resultado: ConflitoReserva } | null>(null);
+  const [precoEstimado, setPrecoEstimado] = useState<{ chave: string; resultado: PrecoEstimado } | null>(null);
 
   useEffect(() => {
     getQuartos()
@@ -139,6 +150,30 @@ function NovaReservaForm() {
 
   const conflitoExternoAtual = conflitoExterno?.chave === chaveConflito ? conflitoExterno.resultado : null;
 
+  // Mesmo padrão de debounce do checar-conflito acima — busca o preço calculado pela tarifa de
+  // temporada vigente sem travar o formulário; enquanto não responde, cai no fallback síncrono
+  // (diaria * noites) calculado mais abaixo em valorSugerido.
+  useEffect(() => {
+    if (!quartoId || !checkIn || !checkOut || checkOut <= checkIn) return;
+
+    let cancelado = false;
+    const chave = `${quartoId}|${checkIn}|${checkOut}`;
+    const timeoutId = setTimeout(() => {
+      getPrecoEstimado(quartoId, checkIn, checkOut)
+        .then((resultado) => {
+          if (!cancelado) setPrecoEstimado({ chave, resultado });
+        })
+        .catch(() => {});
+    }, 300);
+
+    return () => {
+      cancelado = true;
+      clearTimeout(timeoutId);
+    };
+  }, [quartoId, checkIn, checkOut]);
+
+  const precoEstimadoAtual = precoEstimado?.chave === chaveConflito ? precoEstimado.resultado : null;
+
   // "manutencao" não tem data de volta prevista — fica fora. "ocupado"/"limpeza" são estados do
   // momento, não impedem reservar o quarto para outras datas (isso é checado por período abaixo).
   const quartosDisponiveis = quartos.filter((q) => q.status !== "manutencao");
@@ -168,7 +203,11 @@ function NovaReservaForm() {
   }
 
   const conflitoAtual = quartoId ? reservaConflitante(quartoId) : undefined;
-  const valorSugerido = quartoSelecionado ? quartoSelecionado.diaria * noites : 0;
+  const valorSugerido = precoEstimadoAtual
+    ? precoEstimadoAtual.precoTotal
+    : quartoSelecionado
+      ? quartoSelecionado.diaria * noites
+      : 0;
   const valorExibido = valorEditadoManualmente ? valorTotal : String(valorSugerido || "");
   const valorSinalNum = Number(valorSinal.replace(",", ".")) || 0;
   const valorRestanteCalculado = Math.max(0, (Number(valorExibido) || 0) - valorSinalNum);
@@ -355,7 +394,17 @@ function NovaReservaForm() {
             />
           </div>
 
-          {noites > 0 && (
+          {noites > 0 && quartoSelecionado && precoEstimadoAtual?.temporadaDetectada?.tipo === "ALTA" && (
+            <div className="-mt-2 flex items-center gap-1.5 rounded-lg bg-secondary px-3 py-2 text-sm text-secondary-foreground sm:col-span-2">
+              <Sun className="size-4 shrink-0" />
+              <span>
+                Alta temporada · {formatarMoedaDetalhada(precoEstimadoAtual.precoPorNoite)}/noite · Total:{" "}
+                {formatarMoedaDetalhada(precoEstimadoAtual.precoTotal)} ({noites} {noites === 1 ? "noite" : "noites"})
+              </span>
+            </div>
+          )}
+
+          {noites > 0 && !(quartoSelecionado && precoEstimadoAtual?.temporadaDetectada?.tipo === "ALTA") && (
             <p className="-mt-2 text-sm text-muted-foreground sm:col-span-2">
               {noites} {noites === 1 ? "noite" : "noites"}
               {quartoSelecionado && ` · sugestão de valor: ${formatarMoeda(valorSugerido)}`}

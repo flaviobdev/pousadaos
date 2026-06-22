@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import bcrypt from "bcryptjs";
-import { randomBytes } from "crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { AppException } from "../common/exceptions/app.exception";
 import { UsuarioRole } from "../generated/prisma/enums";
@@ -10,6 +9,7 @@ import type { PaginatedResult } from "../common/interfaces/paginated-result.inte
 import { CreateUsuarioDto } from "./dto/create-usuario.dto";
 import { UpdateUsuarioDto } from "./dto/update-usuario.dto";
 import { ResetSenhaDto } from "./dto/reset-senha.dto";
+import { gerarSenhaTemporaria, SALT_ROUNDS } from "../common/utils/senha-temporaria";
 
 export type UsuarioSemSenha = Omit<Usuario, "senhaHash">;
 
@@ -18,15 +18,6 @@ function semSenha(usuario: Usuario): UsuarioSemSenha {
   const { senhaHash, ...resto } = usuario;
   return resto;
 }
-
-function gerarSenhaTemporaria(): string {
-  return randomBytes(9)
-    .toString("base64")
-    .replace(/[+/=]/g, "")
-    .slice(0, 10);
-}
-
-const SALT_ROUNDS = 10;
 
 @Injectable()
 export class UsuariosService {

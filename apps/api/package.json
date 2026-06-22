@@ -10,7 +10,8 @@
     "generate:prisma": "prisma generate --schema=./prisma/schema.prisma",
     "lint": "eslint \"{src,test}/**/*.ts\" --fix",
     "postinstall": "prisma generate",
-    "seed": "prisma db seed"
+    "seed": "prisma db seed",
+    "seed:super-admin": "ts-node prisma/seed-super-admin.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.6",
@@ -18,6 +19,7 @@
     "@nestjs/jwt": "^11.0.2",
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.1.6",
+    "@nestjs/throttler": "^6.5.0",
     "@prisma/adapter-mariadb": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "@saas-turismo/types": "*",

@@ -14,6 +14,8 @@ import { HospedesModule } from "../hospedes/hospedes.module";
 import { BloqueiosExternosModule } from "../bloqueios-externos/bloqueios-externos.module";
 import { PainelModule } from "../painel/painel.module";
 import { AuditoriaModule } from "../auditoria/auditoria.module";
+import { PainelInternoModule } from "../painel-interno/painel-interno.module";
+import { TemporadasModule } from "../temporadas/temporadas.module";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 
@@ -31,6 +33,8 @@ import { RolesGuard } from "../common/guards/roles.guard";
     BloqueiosExternosModule,
     PainelModule,
     AuditoriaModule,
+    PainelInternoModule,
+    TemporadasModule,
   ],
   controllers: [AppController],
   providers: [

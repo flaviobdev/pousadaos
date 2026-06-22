@@ -27,6 +27,7 @@ export function QuartoCard({
   reservaAtual,
   bloqueioAtivo,
   podeGerenciar = false,
+  podeAlterarStatus = false,
   onEditar,
   onExcluir,
   onAlterarStatus,
@@ -36,6 +37,7 @@ export function QuartoCard({
   reservaAtual?: Reserva;
   bloqueioAtivo?: BloqueioExterno;
   podeGerenciar?: boolean;
+  podeAlterarStatus?: boolean;
   onEditar?: (quarto: Quarto) => void;
   onExcluir?: (quarto: Quarto) => void;
   onAlterarStatus?: (quarto: Quarto, novoStatus: StatusQuarto) => void;
@@ -85,7 +87,13 @@ export function QuartoCard({
           {quarto.capacidade} {quarto.capacidade === 1 ? "hóspede" : "hóspedes"}
         </span>
         <span aria-hidden="true">·</span>
-        <span>{formatarMoeda(quarto.diaria)} / noite</span>
+        {quarto.precoAltaTemporada ? (
+          <span>
+            {formatarMoeda(quarto.diaria)} baixa · {formatarMoeda(quarto.precoAltaTemporada)} alta temporada
+          </span>
+        ) : (
+          <span>{formatarMoeda(quarto.diaria)}/noite (sem sazonalidade)</span>
+        )}
       </div>
 
       <div className="mt-3.5 flex flex-wrap gap-1.5">
@@ -116,7 +124,7 @@ export function QuartoCard({
         )}
       </div>
 
-      {podeGerenciar && (
+      {podeAlterarStatus && (
         <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-border/70 pt-3.5">
           <Label htmlFor={`quarto-status-${quarto.id}`} className="text-sm text-foreground">
             Status do quarto

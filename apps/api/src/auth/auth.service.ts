@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { PrismaService } from "../prisma/prisma.service";
 import { JwtPayload } from "./jwt-payload.interface";
 import { LoginException } from "./exceptions/login.exception";
-import { PousadaStatus } from "../generated/prisma/client";
+import { PousadaStatus, UsuarioRole } from "../generated/prisma/client";
 
 @Injectable()
 export class AuthService {
@@ -15,7 +15,8 @@ export class AuthService {
 
   async validateUser(email: string, senha: string) {
     const usuario = await this.prisma.usuario.findFirst({ where: { email } });
-    if (!usuario || !usuario.ativo) {
+    // SUPER_ADMIN não loga por aqui — só pelo painel interno (loginSuperAdmin).
+    if (!usuario || !usuario.ativo || usuario.role === UsuarioRole.SUPER_ADMIN) {
       throw new LoginException("Credenciais inválidas", HttpStatus.UNAUTHORIZED);
     }
 
@@ -24,15 +25,14 @@ export class AuthService {
       throw new LoginException("Credenciais inválidas", HttpStatus.UNAUTHORIZED);
     }
 
-    const checkPaymentStatus = await this.prisma.pousada.findUnique({
-      where: { id: usuario.pousadaId, status: PousadaStatus.ATIVA },
-    });
+    const pousada = await this.prisma.pousada.findUnique({ where: { id: usuario.pousadaId as string } });
 
-    if (!checkPaymentStatus) {
-      throw new LoginException(
-        "A pousada não está ativa. Por favor, entre em contato com o suporte.",
-        HttpStatus.FORBIDDEN,
-      );
+    if (!pousada || pousada.status !== PousadaStatus.ATIVA) {
+      const mensagem =
+        pousada?.status === PousadaStatus.CANCELADA
+          ? "Esta conta foi cancelada. Entre em contato com o suporte."
+          : "Esta conta está temporariamente suspensa. Entre em contato com o suporte.";
+      throw new LoginException(mensagem, HttpStatus.FORBIDDEN);
     }
 
     const { senhaHash, ...usuarioSemSenha } = usuario;
@@ -45,13 +45,40 @@ export class AuthService {
     const payload: JwtPayload = {
       sub: usuario.id,
       email: usuario.email,
-      pousadaId: usuario.pousadaId,
+      pousadaId: usuario.pousadaId as string,
       role: usuario.role,
     };
 
     return {
       accessToken: this.jwtService.sign(payload),
       usuario,
+    };
+  }
+
+  async loginSuperAdmin(email: string, senha: string) {
+    const usuario = await this.prisma.usuario.findFirst({ where: { email } });
+    if (!usuario || !usuario.ativo || usuario.role !== UsuarioRole.SUPER_ADMIN) {
+      throw new LoginException("Credenciais inválidas", HttpStatus.UNAUTHORIZED);
+    }
+
+    const senhaValida = await bcrypt.compare(senha, usuario.senhaHash);
+    if (!senhaValida) {
+      throw new LoginException("Credenciais inválidas", HttpStatus.UNAUTHORIZED);
+    }
+
+    const payload: JwtPayload = {
+      sub: usuario.id,
+      email: usuario.email,
+      pousadaId: "",
+      role: usuario.role,
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { senhaHash, ...usuarioSemSenha } = usuario;
+
+    return {
+      accessToken: this.jwtService.sign(payload),
+      usuario: usuarioSemSenha,
     };
   }
 }

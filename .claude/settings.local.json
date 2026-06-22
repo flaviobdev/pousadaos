@@ -236,7 +236,12 @@
       "Bash(rmdir public/screenshots)",
       "Bash(kill 8674 8675 62378 62379)",
       "Bash(echo \"exit: $?\")",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(echo \"EXIT $?\")",
+      "Bash(netstat -ltnp)",
+      "Bash(fuser -k 4000/tcp)",
+      "Bash(git reset *)"
     ]
   }
 }

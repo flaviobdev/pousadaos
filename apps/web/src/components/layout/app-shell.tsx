@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SidebarFooter pousada={pousada} />
       </aside>
 
-      <div className="flex min-h-screen w-full flex-1 flex-col">
+      <div className="flex min-h-screen w-full min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between gap-3 border-b border-border/70 bg-background/80 px-4 py-3.5 backdrop-blur-sm lg:hidden">
           <Logo />
           <div className="flex items-center gap-2">
@@ -71,8 +71,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </SheetContent>
         </Sheet>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
-          <div className="mx-auto w-full max-w-6xl">{children}</div>
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+          <div className="mx-auto w-full min-w-0 max-w-6xl">{children}</div>
         </main>
       </div>
 

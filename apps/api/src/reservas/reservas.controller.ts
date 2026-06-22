@@ -35,6 +35,7 @@ import type { PaginatedResult } from "../common/interfaces/paginated-result.inte
 import type { JwtPayload } from "../auth/jwt-payload.interface";
 import { AuditoriaService } from "../auditoria/auditoria.service";
 import { formatarMoeda } from "../common/utils/formatar-moeda.util";
+import { TemporadasService } from "../temporadas/temporadas.service";
 
 const TAMANHO_MAXIMO_COMPROVANTE = 5 * 1024 * 1024;
 const TIPOS_COMPROVANTE_ACEITOS = /^(image\/jpe?g|image\/png|image\/webp|application\/pdf)$/;
@@ -66,6 +67,7 @@ export class ReservasController {
   constructor(
     private readonly reservasService: ReservasService,
     private readonly auditoriaService: AuditoriaService,
+    private readonly temporadasService: TemporadasService,
   ) {}
 
   @Get()
@@ -84,6 +86,15 @@ export class ReservasController {
     @Query("dataFim") dataFim: string,
   ) {
     return this.reservasService.checarConflito(usuarioLogado.pousadaId, quartoId, dataInicio, dataFim);
+  }
+
+  @Get("preco-estimado")
+  async precoEstimado(
+    @Query("quartoId") quartoId: string,
+    @Query("dataInicio") dataInicio: string,
+    @Query("dataFim") dataFim: string,
+  ) {
+    return this.temporadasService.getPrecoParaDatas(quartoId, dataInicio, dataFim);
   }
 
   @Get("sinais-pendentes")

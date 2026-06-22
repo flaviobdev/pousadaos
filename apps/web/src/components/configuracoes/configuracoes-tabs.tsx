@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const abas = [
   { href: "/app/configuracoes", label: "Dados da pousada" },
   { href: "/app/configuracoes/whatsapp", label: "WhatsApp" },
+  { href: "/app/configuracoes/tarifas", label: "Tarifas" },
   { href: "/app/configuracoes/plano", label: "Plano e pagamento" },
 ];
 

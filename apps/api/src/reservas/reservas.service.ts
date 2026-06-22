@@ -13,6 +13,7 @@ import type { OrigemBloqueio } from "src/generated/prisma/enums";
 import { DefinirSinalDto } from "./dto/definir-sinal.dto";
 import { ConfirmarPagamentoDto } from "./dto/confirmar-pagamento.dto";
 import { CloudinaryService } from "src/cloudinary/cloudinary.service";
+import { TemporadasService, type TemporadaDetectada } from "src/temporadas/temporadas.service";
 
 export interface SinalReserva {
   valorSinal: number | null;
@@ -51,7 +52,11 @@ export interface AvisoOverbooking {
   bloqueioId: string;
 }
 
-export type ReservaCriada = ReservaComHospede & { aviso?: AvisoOverbooking };
+export type ReservaCriada = ReservaComHospede & {
+  aviso?: AvisoOverbooking;
+  precoCalculado?: number;
+  temporada?: TemporadaDetectada;
+};
 
 export interface ConflitoReserva {
   temConflito: boolean;
@@ -162,6 +167,7 @@ export class ReservasService {
     private readonly whatsappService: WhatsappService,
     private readonly bloqueiosExternosService: BloqueiosExternosService,
     private readonly cloudinaryService: CloudinaryService,
+    private readonly temporadasService: TemporadasService,
   ) { }
 
   async findAll(pousadaId: string, paginationDto: PaginationDto): Promise<PaginatedResult<ReservaComHospede>> {
@@ -285,6 +291,17 @@ export class ReservasService {
       );
     }
 
+    const precoCalculado = await this.temporadasService.getPrecoParaDatas(
+      createReservaDto.quartoId,
+      createReservaDto.checkIn,
+      createReservaDto.checkOut,
+    );
+    // Vazio/zero do cliente = calcular pela tarifa de temporada; valor > 0 enviado = respeitar
+    // como está (recepção/admin pode dar desconto manualmente).
+    const valorTotal = createReservaDto.valorTotal && createReservaDto.valorTotal > 0
+      ? createReservaDto.valorTotal
+      : precoCalculado.precoTotal;
+
     const hospede = await this.prismaService.hospede.findUnique({
       where: { id: createReservaDto.hospedeId },
     });
@@ -305,7 +322,7 @@ export class ReservasService {
         numeroHospedes: createReservaDto.numHospedes,
         dataEntrada: new Date(createReservaDto.checkIn),
         dataSaida: new Date(createReservaDto.checkOut),
-        valorTotal: createReservaDto.valorTotal,
+        valorTotal,
         pagamento: STATUS_PAGAMENTO_PARA_PRISMA[createReservaDto.statusPagamento],
         status: STATUS_RESERVA_PARA_PRISMA[createReservaDto.status],
         canal: CANAL_RESERVA_PARA_PRISMA[createReservaDto.canal],
@@ -327,7 +344,11 @@ export class ReservasService {
       }
     }
 
-    const reservaCriada = mapReserva({ ...novaReserva, hospede });
+    const reservaCriada: ReservaCriada = {
+      ...mapReserva({ ...novaReserva, hospede }),
+      precoCalculado: precoCalculado.precoTotal,
+      temporada: precoCalculado.temporadaDetectada,
+    };
 
     const bloqueioConflitante = await this.bloqueiosExternosService.findConflito(
       createReservaDto.quartoId,

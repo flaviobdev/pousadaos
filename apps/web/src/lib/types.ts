@@ -28,8 +28,34 @@ export interface Quarto {
   categoria: CategoriaQuarto;
   capacidade: number;
   diaria: number;
+  precoAltaTemporada?: number;
   status: StatusQuarto;
   comodidades: string[];
+}
+
+export type TipoTemporada = "ALTA" | "BAIXA";
+
+export interface Temporada {
+  id: string;
+  nome: string;
+  tipo: TipoTemporada;
+  dataInicio: string; // ISO date (yyyy-mm-dd)
+  dataFim: string; // ISO date (yyyy-mm-dd)
+  ativa: boolean;
+  createdAt: string;
+}
+
+export interface TemporadaDetectada {
+  id: string;
+  nome: string;
+  tipo: TipoTemporada;
+}
+
+export interface PrecoEstimado {
+  precoTotal: number;
+  precoPorNoite: number;
+  noites: number;
+  temporadaDetectada?: TemporadaDetectada;
 }
 
 export interface Hospede {

@@ -8,6 +8,7 @@ export interface Quarto {
   categoria: CategoriaQuarto;
   capacidade: number;
   diaria: number;
+  precoAltaTemporada?: number;
   status: StatusQuarto;
   comodidades: string[];
 }

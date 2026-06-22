@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
 import { formatarTelefone } from "@/lib/mock-data";
 import { WHATSAPP_NUMERO } from "@/lib/whatsapp";
@@ -11,7 +12,8 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 text-center sm:flex-row sm:justify-between sm:text-left">
         <Logo />
         <p className="text-sm text-muted-foreground">
-          © {ANO_ATUAL} PousadaOS · contato@pousadaos.com.br · WhatsApp {TELEFONE_EXIBICAO}
+          © {ANO_ATUAL} PousadaOS · <Link href="/sobre" className="hover:underline">Sobre</Link> ·{" "}
+          contato@pousadaos.com.br · WhatsApp {TELEFONE_EXIBICAO}
         </p>
       </div>
     </footer>

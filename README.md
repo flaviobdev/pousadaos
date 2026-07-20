@@ -1,36 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PousadaOS
 
-## Getting Started
+Sistema de gestão para pousadas pequenas do Nordeste brasileiro. Controle de reservas, sinal, WhatsApp integrado e preço automático de alta e baixa temporada — tudo num painel simples, acessível do celular ou computador.
 
-First, run the development server:
+🌐 **[pousadaos.com.br](https://pousadaos.com.br)**
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Funcionalidades
+
+- **Painel do Dia** — entradas, saídas, quartos para limpar e pagamentos pendentes numa tela só
+- **Calendário de reservas** — visão por quarto, por período
+- **Controle de sinal** — valor pago, restante e upload de comprovante
+- **Alerta anti-overbooking** — avisa conflito entre reservas diretas e canais externos (Booking, Airbnb)
+- **WhatsApp integrado** — confirma reserva, cobra sinal e envia lembrete com um clique
+- **Tarifas por temporada** — preço automático de alta e baixa temporada por quarto
+- **Financeiro** — resumo de receita, pagamentos pendentes e exportação de relatório (PDF, Excel, CSV)
+- **Gestão de usuários** — papéis ADMIN e RECEPCIONISTA com permissões distintas
+- **Log de auditoria** — histórico de ações dos funcionários
+- **PWA** — instalável como app no celular e desktop
+
+---
+
+## Stack
+
+**Monorepo** gerenciado com [Turborepo](https://turbo.build)
+
+| Camada | Tecnologias |
+|---|---|
+| Backend | NestJS · TypeScript · Prisma ORM · MySQL |
+| Frontend | Next.js (App Router) · shadcn/ui · TailwindCSS |
+| Infra | Railway (API + banco) · Vercel (frontend) · Docker |
+| Integrações | Evolution API (WhatsApp) · Cloudinary |
+
+---
+
+## Estrutura do projeto
+
+```
+pousadaos/
+├── apps/
+│   ├── api/          # Backend NestJS
+│   └── web/          # Frontend Next.js
+├── packages/
+│   └── types/        # Tipos compartilhados
+└── turbo.json
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Variáveis de ambiente
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Crie um `.env` em `apps/api` baseado no `.env.example`:
 
-## Learn More
+```env
+DATABASE_URL=mysql://user:password@localhost:3306/pousadaos
+JWT_SECRET=
+JWT_EXPIRES_IN=7d
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+EVOLUTION_API_URL=
+EVOLUTION_API_KEY=
+```
 
-To learn more about Next.js, take a look at the following resources:
+E em `apps/web`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```env
+NEXT_PUBLIC_API_URL=http://localhost:4000
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## Rodando localmente
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+# Instalar dependências
+npm install
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# Rodar migrations e seed
+cd apps/api
+npx prisma migrate dev
+npm run seed
+
+# Rodar tudo junto
+cd ../..
+turbo dev
+```
+
+- Frontend: `http://localhost:3000`
+- Backend: `http://localhost:4000`
+
+---
+
+## Deploy
+
+- **Backend + banco** → [Railway](https://railway.app) via Dockerfile em `apps/api/Dockerfile`
+- **Frontend** → [Vercel](https://vercel.com) com Root Directory `apps/web`
+
+---
+
+## Licença
+
+Projeto privado — todos os direitos reservados.
